@@ -1,0 +1,2 @@
+# Los hooks de git se ejecutan con sh: siempre con saltos de línea LF (sin \r de Windows)
+.husky/* text eol=lf
