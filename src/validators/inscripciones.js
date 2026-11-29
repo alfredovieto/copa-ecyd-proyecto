@@ -1,11 +1,14 @@
 const { z } = require('zod')
 
-const texto = (campo, max = 120) =>
-  z
-    .string({ error: `${campo} es obligatorio` })
+// Mensajes accionables y sin problemas de género: "Escribe el nombre del equipo", "Máximo 80 caracteres".
+const texto = (campo, max = 120) => {
+  const falta = `Escribe ${campo.charAt(0).toLowerCase()}${campo.slice(1)}`
+  return z
+    .string({ error: falta })
     .trim()
-    .min(1, `${campo} es obligatorio`)
-    .max(max, `${campo} admite máximo ${max} caracteres`)
+    .min(1, falta)
+    .max(max, `Máximo ${max} caracteres`)
+}
 
 // Teléfono de 10 dígitos; se aceptan espacios, guiones y paréntesis al capturarlo.
 const telefono = z
@@ -36,4 +39,13 @@ const esquemaEnviar = z.object({
   versionReglamento: z.string().trim().min(1).max(60).default('reglamento-2027-v1'),
 })
 
-module.exports = { esquemaCrearInscripcion, esquemaEnviar, adulto, telefono, texto }
+// BR-ACC-02: el código es de 43 caracteres base64url; se acepta con espacios alrededor al pegarlo.
+const esquemaAcceso = z.object({
+  codigo: z
+    .string({ error: 'Escribe tu código de acceso' })
+    .trim()
+    .min(1, 'Escribe tu código de acceso')
+    .max(100, 'El código de acceso no es válido'),
+})
+
+module.exports = { esquemaCrearInscripcion, esquemaEnviar, esquemaAcceso, adulto, telefono, texto }
