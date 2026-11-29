@@ -17,10 +17,22 @@ const esquema = z
     DATABASE_URL: textoOpcional,
     DIRECT_URL: textoOpcional,
     DATABASE_URL_TEST: textoOpcional,
+    JWT_SECRET: textoOpcional,
+    JWT_EXPIRES_IN: z.string().default('8h'),
+    LOGIN_MAX_INTENTOS: z.coerce.number().int().positive().default(10),
   })
+  .transform((valores) => ({
+    ...valores,
+    // En pruebas se permite un secreto fijo para no depender del .env
+    JWT_SECRET:
+      valores.JWT_SECRET ?? (valores.NODE_ENV === 'test' ? 'secreto-solo-para-pruebas-automatizadas-0000' : undefined),
+  }))
   .superRefine((valores, ctx) => {
     if (valores.NODE_ENV === 'production' && !valores.DATABASE_URL) {
       ctx.addIssue({ code: 'custom', path: ['DATABASE_URL'], message: 'es obligatoria en producción' })
+    }
+    if (!valores.JWT_SECRET || valores.JWT_SECRET.length < 32) {
+      ctx.addIssue({ code: 'custom', path: ['JWT_SECRET'], message: 'es obligatoria y debe tener al menos 32 caracteres' })
     }
   })
 
