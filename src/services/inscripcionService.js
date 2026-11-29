@@ -261,4 +261,16 @@ const enviarInscripcion = async (inscripcionId, { versionReglamento }) => {
   return obtenerDetalle(inscripcionId)
 }
 
-module.exports = { crearInscripcion, obtenerDetalle, enviarInscripcion }
+/**
+ * BR-ACC-02/05: el responsable entra solo con su código. Se busca por el hash (nunca se guarda
+ * el código en claro) y se devuelve únicamente el id y el estado de SU inscripción.
+ */
+const buscarPorCodigo = async (codigo) => {
+  const inscripcion = await db.consultarUno('SELECT id, estado FROM inscripciones WHERE codigo_acceso_hash = $1', [
+    hashCodigoAcceso(codigo),
+  ])
+  if (!inscripcion) throw new AppError(403, 'CODIGO_INVALIDO', 'El código de acceso no es válido')
+  return inscripcion
+}
+
+module.exports = { crearInscripcion, obtenerDetalle, enviarInscripcion, buscarPorCodigo }

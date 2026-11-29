@@ -15,6 +15,10 @@ const crear = async (req, res) => {
   })
 }
 
+const acceder = async (req, res) => {
+  res.status(200).json({ inscripcion: await inscripcionService.buscarPorCodigo(req.body.codigo) })
+}
+
 const detalle = async (req, res) => {
   res.status(200).json({ inscripcion: await inscripcionService.obtenerDetalle(req.inscripcion.id) })
 }
@@ -31,4 +35,4 @@ const pagar = async (req, res) => {
   })
 }
 
-module.exports = { edicionActiva, crear, detalle, enviar, pagar }
+module.exports = { edicionActiva, crear, acceder, detalle, enviar, pagar }

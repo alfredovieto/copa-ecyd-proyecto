@@ -20,6 +20,7 @@ const esquema = z
     JWT_SECRET: textoOpcional,
     JWT_EXPIRES_IN: z.string().default('8h'),
     LOGIN_MAX_INTENTOS: z.coerce.number().int().positive().default(10),
+    ACCESO_MAX_INTENTOS: z.coerce.number().int().positive().default(20),
     SUPABASE_URL: textoOpcional,
     SUPABASE_SERVICE_ROLE_KEY: textoOpcional,
     SUPABASE_BUCKET: z.string().default('documentos'),
