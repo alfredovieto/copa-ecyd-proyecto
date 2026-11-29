@@ -19,3 +19,10 @@ describe('Sede', () => {
     expect(screen.queryByText(/Calendario de partidos/i)).not.toBeInTheDocument()
   })
 })
+
+describe('Sede: accesibilidad del enlace al mapa', () => {
+  it('avisa a lectores de pantalla que se abre en otra pestaña', () => {
+    renderEnRuta('/sede')
+    expect(screen.getByRole('link', { name: 'Abrir en Google Maps (se abre en una pestaña nueva)' })).toBeInTheDocument()
+  })
+})
