@@ -30,4 +30,10 @@ const accesoInscripcion = async (req, res, next) => {
   next()
 }
 
-module.exports = { accesoInscripcion, UUID }
+/** 404 si el parámetro de ruta no es un UUID (evita consultas con ids mal formados). */
+const idValido = (parametro, codigo, mensaje) => (req, res, next) => {
+  if (!UUID.test(req.params[parametro])) return next(new AppError(404, codigo, mensaje))
+  next()
+}
+
+module.exports = { accesoInscripcion, idValido, UUID }
