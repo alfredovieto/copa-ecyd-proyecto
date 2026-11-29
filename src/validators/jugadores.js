@@ -24,4 +24,10 @@ const esquemaJugador = z.object({
   numeroCamiseta: z.number().int().min(0).max(99, 'El número de camiseta va de 0 a 99').nullable().optional(),
 })
 
-module.exports = { esquemaJugador }
+const esquemaTipoDocumento = z.object({
+  tipo: z.enum(['acta_nacimiento', 'curp', 'foto', 'responsiva'], {
+    error: 'tipo debe ser acta_nacimiento, curp, foto o responsiva',
+  }),
+})
+
+module.exports = { esquemaJugador, esquemaTipoDocumento }

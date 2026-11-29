@@ -18,6 +18,7 @@ app.use('/api/health', require('./routes/health'))
 app.use('/api/auth', require('./routes/auth'))
 app.use('/api/ediciones', require('./routes/ediciones'))
 app.use('/api/inscripciones', require('./routes/inscripciones'))
+app.use('/api/admin', require('./routes/admin'))
 
 app.use(noEncontrado)
 app.use(manejarErrores)

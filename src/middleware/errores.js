@@ -52,6 +52,16 @@ const manejarErrores = (err, req, res, next) => {
     codigo = error.codigo
     mensaje = error.message
     detalles = error.detalles
+  } else if (err.name === 'MulterError') {
+    if (err.code === 'LIMIT_FILE_SIZE') {
+      status = 422
+      codigo = 'ARCHIVO_MUY_GRANDE'
+      mensaje = 'El archivo excede el máximo de 10 MB'
+    } else {
+      status = 400
+      codigo = 'ARCHIVO_INVALIDO'
+      mensaje = 'Envía un solo archivo en el campo "archivo"'
+    }
   } else if (err.type === 'entity.parse.failed') {
     status = 400
     codigo = 'JSON_INVALIDO'

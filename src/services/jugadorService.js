@@ -3,6 +3,7 @@ const AppError = require('../utils/AppError')
 const { verificarElegibilidad } = require('../utils/elegibilidad')
 const { verificarInscripcionesAbiertas } = require('./edicionService')
 const { registrarEvento } = require('./auditoria')
+const storage = require('../config/storage')
 
 const ESTADOS_EDITABLES = ['borrador', 'cambios_solicitados']
 
@@ -111,10 +112,11 @@ const editarJugador = (inscripcionId, jugadorId, datos) =>
     return jugador
   })
 
-const eliminarJugador = (inscripcionId, jugadorId) =>
-  db.transaccion(async (c) => {
+const eliminarJugador = async (inscripcionId, jugadorId) => {
+  const rutas = await db.transaccion(async (c) => {
     const ctx = await contextoEditable(c, inscripcionId)
     const anterior = await buscarJugadorDelEquipo(c, ctx.equipoId, jugadorId)
+    const documentos = await db.consultar('SELECT ruta_storage FROM documentos WHERE jugador_id = $1', [jugadorId], c)
 
     await db.consultar('DELETE FROM jugadores WHERE id = $1', [jugadorId], c)
 
@@ -122,6 +124,11 @@ const eliminarJugador = (inscripcionId, jugadorId) =>
       edicionId: ctx.edicionId, actorTipo: 'responsable', accion: 'eliminar_jugador', entidad: 'jugador',
       entidadId: jugadorId, estadoPrevio: anterior.estado, metadata: { inscripcionId },
     })
+    return documentos.map((d) => d.rutaStorage)
   })
+
+  // Después del commit: los archivos del jugador ya no se necesitan (datos de un menor)
+  await storage.eliminar(rutas).catch((error) => console.error('No se pudieron borrar archivos:', error.message))
+}
 
 module.exports = { agregarJugador, editarJugador, eliminarJugador, contextoEditable, buscarJugadorDelEquipo }
