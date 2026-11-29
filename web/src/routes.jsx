@@ -1,5 +1,6 @@
 import PublicLayout from './components/layout/PublicLayout'
 import HomePage from './pages/HomePage'
+import SedePage from './pages/SedePage'
 import EnConstruccionPage from './pages/EnConstruccionPage'
 import NotFoundPage from './pages/NotFoundPage'
 import ErrorPage from './pages/ErrorPage'
@@ -13,7 +14,7 @@ export const routes = [
     errorElement: <ErrorPage />,
     children: [
       { index: true, element: <HomePage /> },
-      { path: 'sede', element: <EnConstruccionPage titulo="Sede" /> },
+      { path: 'sede', element: <SedePage /> },
       { path: 'inscripcion', element: <EnConstruccionPage titulo="Inscribir equipo" /> },
       { path: 'mi-inscripcion', element: <EnConstruccionPage titulo="Mi inscripción" /> },
       { path: 'panel', element: <EnConstruccionPage titulo="Panel de revisión" /> },
