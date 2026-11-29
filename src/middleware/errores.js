@@ -2,6 +2,31 @@ const env = require('../config/env')
 const AppError = require('../utils/AppError')
 
 /**
+ * Restricciones de la base que se traducen a mensajes de negocio.
+ * Si la API no lo detectó antes, la base lo bloquea y aquí se explica.
+ */
+const RESTRICCIONES = {
+  equipos_nombre_uq: [409, 'EQUIPO_DUPLICADO', 'Ya existe un equipo con ese nombre en esta categoría'],
+  jugadores_curp_uq: [409, 'CURP_DUPLICADA', 'Esa CURP ya está registrada en otro equipo de esta edición'],
+  jugadores_curp_formato_ck: [422, 'CURP_INVALIDA', 'La CURP no tiene un formato válido'],
+  miembros_equipo_rol_uq: [409, 'ROL_DUPLICADO', 'El equipo ya tiene asignado ese rol'],
+  documentos_vigente_jugador_uq: [409, 'DOCUMENTO_DUPLICADO', 'Ya hay un documento vigente de ese tipo'],
+  documentos_vigente_adulto_uq: [409, 'DOCUMENTO_DUPLICADO', 'Ya hay un documento vigente de ese tipo'],
+}
+
+/** Convierte errores conocidos de PostgreSQL en AppError; devuelve null si no lo reconoce. */
+const traducirErrorPostgres = (err) => {
+  if (err.code === '23505' || err.code === '23514') {
+    const conocida = RESTRICCIONES[err.constraint]
+    if (conocida) return new AppError(...conocida)
+    if (err.code === '23505') return new AppError(409, 'DUPLICADO', 'El registro ya existe')
+    return new AppError(422, 'RESTRICCION_INCUMPLIDA', 'Los datos no cumplen una regla del sistema')
+  }
+  if (err.code === '22P02') return new AppError(400, 'VALOR_INVALIDO', 'Uno de los valores enviados no es válido')
+  return null
+}
+
+/**
  * Ruta inexistente → 404 con el formato estándar de error.
  */
 const noEncontrado = (req, res, next) => {
@@ -15,16 +40,18 @@ const noEncontrado = (req, res, next) => {
  */
 // eslint-disable-next-line no-unused-vars
 const manejarErrores = (err, req, res, next) => {
+  const error = err instanceof AppError ? err : traducirErrorPostgres(err)
+
   let status = 500
   let codigo = 'ERROR_INTERNO'
   let mensaje = 'Ocurrió un error inesperado'
   let detalles
 
-  if (err instanceof AppError) {
-    status = err.status
-    codigo = err.codigo
-    mensaje = err.message
-    detalles = err.detalles
+  if (error) {
+    status = error.status
+    codigo = error.codigo
+    mensaje = error.message
+    detalles = error.detalles
   } else if (err.type === 'entity.parse.failed') {
     status = 400
     codigo = 'JSON_INVALIDO'
@@ -42,4 +69,4 @@ const manejarErrores = (err, req, res, next) => {
   res.status(status).json(cuerpo)
 }
 
-module.exports = { noEncontrado, manejarErrores }
+module.exports = { noEncontrado, manejarErrores, traducirErrorPostgres }
