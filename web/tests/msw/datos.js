@@ -41,3 +41,34 @@ export function edicionAbierta(cambios = {}) {
     ...cambios,
   }
 }
+
+/** Detalle de una inscripción recién creada (borrador, sin jugadores), como lo devuelve la API. */
+export function inscripcionBorrador(cambios = {}) {
+  const categoria = edicionAbierta().categorias[0]
+  return {
+    id: '22222222-2222-4222-8222-222222222222',
+    estado: 'borrador',
+    edicion: { id: '11111111-1111-4111-8111-111111111111', nombre: 'Copa ECYD Mérida 2027' },
+    categoria,
+    equipo: { id: 'eq-1', nombre: 'Halcones Demo', institucion: 'Colegio Demo', ciudad: 'Mérida' },
+    responsable: { id: 'ad-1', nombreCompleto: 'Responsable Demo', email: 'responsable@demo.local', telefono: '9991234567' },
+    dt: {
+      id: 'ad-1',
+      nombreCompleto: 'Responsable Demo',
+      email: 'responsable@demo.local',
+      telefono: '9991234567',
+      esResponsable: true,
+      identificacion: null,
+    },
+    jugadores: [],
+    pago: null,
+    pendientes: [
+      { codigo: 'JUGADORES_INSUFICIENTES', mensaje: 'Se necesitan al menos 2 jugadores (hay 0)' },
+      { codigo: 'IDENTIFICACION_DT_FALTANTE', mensaje: 'Falta la identificación oficial del DT' },
+      { codigo: 'REGLAMENTO_NO_ACEPTADO', mensaje: 'Falta aceptar el reglamento' },
+    ],
+    ...cambios,
+  }
+}
+
+export const CODIGO_DEMO = 'CodigoDemoDeCuarentaYTresCaracteres_abc-123'
