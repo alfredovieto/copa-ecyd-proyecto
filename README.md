@@ -40,6 +40,7 @@ curl http://localhost:5000/api/health
 | `npm run test:integration` | Solo pruebas de integración |
 | `npm run db:migrate` | Aplica las migraciones pendientes de `db/migraciones/` |
 | `npm run db:seed` | Carga datos ficticios (`-- --reset` para vaciar y volver a cargar) |
+| `npm run storage:probar` | Comprueba la conexión con el bucket privado de Supabase Storage |
 
 Antes de cada `git push` se ejecuta `npm test` automáticamente (hook de husky).
 
@@ -64,6 +65,13 @@ tests/
 ├── unit/
 └── integration/
 ```
+
+## Documentos
+
+Los documentos (acta, CURP, foto, responsiva e identificación del DT) se guardan en el bucket
+**privado** `documentos` de Supabase Storage. La API valida el tipo por contenido (PDF, JPG o PNG)
+y un máximo de 10 MB. El panel los consulta con URLs firmadas que expiran en 5 minutos.
+En las pruebas automatizadas se usa un almacenamiento en memoria.
 
 ## Formato de errores
 
