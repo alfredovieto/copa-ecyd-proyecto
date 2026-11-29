@@ -34,10 +34,11 @@ const sembrar = async ({ reset = false, silencioso = false } = {}) => {
     const q = (sql, params) => db.consultar(sql, params, c)
     const uno = async (sql, params) => (await q(sql, params))[0]
 
-    const { total } = await uno('SELECT count(*)::int AS total FROM ediciones')
-    if (total > 0) {
-      if (!reset) throw new Error('La base ya tiene datos. Usa --reset para vaciarla y volver a sembrar.')
+    if (reset) {
       await q(`TRUNCATE ${TABLAS.join(', ')} CASCADE`)
+    } else {
+      const { total } = await uno('SELECT count(*)::int AS total FROM ediciones')
+      if (total > 0) throw new Error('La base ya tiene datos. Usa --reset para vaciarla y volver a sembrar.')
     }
 
     // ---------------------------------------------------------------- Edición y categorías
