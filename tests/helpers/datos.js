@@ -12,8 +12,11 @@ const TABLAS = [
   'miembros_equipo', 'adultos', 'equipos', 'usuarios', 'categorias', 'ediciones',
 ]
 
-/** Vacía todas las tablas del esquema de pruebas. */
-const limpiar = () => db.consultar(`TRUNCATE ${TABLAS.join(', ')} CASCADE`)
+/** Vacía las tablas del esquema de pruebas (opcionalmente conserva los usuarios del panel). */
+const limpiar = ({ conservarUsuarios = false } = {}) => {
+  const tablas = conservarUsuarios ? TABLAS.filter((t) => t !== 'usuarios') : TABLAS
+  return db.consultar(`TRUNCATE ${tablas.join(', ')}${conservarUsuarios ? '' : ' CASCADE'}`)
+}
 
 let hashPrueba
 /** Crea un usuario del panel con la contraseña PASSWORD_PRUEBA. */
@@ -67,7 +70,7 @@ let consecutivoCurp = 0
  */
 const crearInscripcionCompleta = async ({
   edicionId, categoriaId, nombre = 'Equipo Completo', jugadores = 2, documentos = true, identificacionDt = true,
-  estado = 'borrador',
+  estado = 'borrador', pago = null, precio = 150000,
 }) => {
   const equipo = await db.consultarUno(
     `INSERT INTO equipos (edicion_id, categoria_id, nombre, institucion, ciudad) VALUES ($1, $2, $3, 'Colegio', 'Mérida') RETURNING id`,
@@ -116,9 +119,26 @@ const crearInscripcionCompleta = async ({
     )
   }
 
+  if (pago) {
+    await db.consultar(
+      `INSERT INTO pagos (inscripcion_id, edicion_id, monto_centavos, estado, pagado_en) VALUES ($1, $2, $3, $4, $5)`,
+      [insc.id, edicionId, precio, pago, pago === 'pagado' ? new Date() : null],
+    )
+  }
+
   return { id: insc.id, codigo, equipoId: equipo.id, adultoId: adulto.id, jugadorIds }
 }
 
+/** Inicia sesión con un usuario de prueba (lo crea si no existe) y devuelve el token. */
+const tokenDe = async (app, rol) => {
+  const request = require('supertest')
+  const existe = await db.consultarUno('SELECT id FROM usuarios WHERE email = $1', [`${rol}@prueba.local`])
+  if (!existe) await crearUsuario({ rol })
+  const res = await request(app).post('/api/auth/login').send({ email: `${rol}@prueba.local`, password: PASSWORD_PRUEBA })
+  return res.body.token
+}
+
 module.exports = {
+  tokenDe,
   PASSWORD_PRUEBA, limpiar, crearUsuario, crearEdicion, crearCategoria, cuerpoInscripcion, crearInscripcionCompleta,
 }
