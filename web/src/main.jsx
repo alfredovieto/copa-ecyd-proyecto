@@ -8,6 +8,7 @@ import '@fontsource/montserrat/600.css'
 import './styles/tokens.css'
 import './styles/base.css'
 import './styles/layout.css'
+import './styles/paginas.css'
 
 import { routes } from './routes'
 
