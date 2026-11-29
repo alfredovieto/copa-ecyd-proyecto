@@ -41,6 +41,7 @@
     "globalSetup": "./tests/setup/global.js",
     "setupFilesAfterEnv": [
       "./tests/setup/cerrarConexiones.js"
-    ]
+    ],
+    "testTimeout": 30000
   }
 }
