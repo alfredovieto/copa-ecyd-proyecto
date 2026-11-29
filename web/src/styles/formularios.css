@@ -362,3 +362,151 @@
   display: grid;
   gap: var(--space-2);
 }
+
+/* ===== Jugadores y documentos ===== */
+.bloque-encabezado {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-3);
+}
+.contador {
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-secondary);
+}
+.contador--falta {
+  color: var(--color-warning);
+}
+.ficha__bloque--pendientes {
+  border-left: 4px solid var(--color-warning);
+}
+.jugadores {
+  display: grid;
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.jugador {
+  padding: var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+}
+.jugador article {
+  display: grid;
+  gap: var(--space-3);
+}
+.jugador__encabezado {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-2);
+}
+.jugador__encabezado h3 {
+  font-size: var(--font-size-lg);
+}
+.jugador__camiseta {
+  color: var(--color-text-secondary);
+  font-weight: var(--font-weight-regular);
+}
+.jugador__datos {
+  font-size: var(--font-size-sm);
+  color: var(--color-text-secondary);
+  overflow-wrap: anywhere;
+}
+.jugador__acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.documentos {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.documento {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-elevated);
+  border: 1px solid var(--color-border);
+}
+.documento__encabezado {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-2);
+}
+.documento__nombre {
+  font-weight: var(--font-weight-medium);
+}
+.documento__rechazo {
+  font-size: var(--font-size-sm);
+  color: var(--color-danger);
+}
+.documento__subir {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+/* El input real queda accesible al teclado pero invisible; el label es el botón visible */
+.documento__archivo {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  overflow: hidden;
+}
+.documento__archivo:focus-visible + label {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+}
+.documento__archivo:disabled + label {
+  opacity: 0.55;
+  cursor: progress;
+}
+.documento__formatos {
+  font-size: var(--font-size-xs);
+  color: var(--color-text-secondary);
+}
+.documento__mensaje {
+  font-size: var(--font-size-sm);
+  color: var(--color-success);
+}
+.documento__mensaje:empty {
+  display: none;
+}
+.btn--chico {
+  min-height: var(--touch-target);
+  padding: var(--space-2) var(--space-4);
+  font-size: var(--font-size-sm);
+}
+.btn--peligro {
+  color: var(--color-danger);
+  border-color: var(--color-danger);
+}
+.formulario--jugador {
+  background: var(--color-surface);
+  padding: var(--space-4);
+}
+.formulario__fila {
+  display: grid;
+  gap: var(--space-5);
+}
+@media (min-width: 768px) {
+  .formulario__fila {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+.entrada-corta {
+  max-width: 120px;
+}

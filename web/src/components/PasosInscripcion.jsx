@@ -20,7 +20,8 @@ export default function PasosInscripcion({ actual }) {
               </span>
               <span className="pasos-inscripcion__texto">
                 {paso}
-                {i < actual && <span className="sr-only"> (completado)</span>}
+                {i < actual && ' '}
+                {i < actual && <span className="sr-only">(completado)</span>}
               </span>
             </li>
           )
