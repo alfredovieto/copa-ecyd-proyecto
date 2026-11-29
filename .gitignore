@@ -25,3 +25,15 @@ desktop.ini
 # Instrucciones locales de Claude Code (no se versionan)
 CLAUDE.md
 .claude/
+
+# Archivos que genera Postman al vincular su workspace con esta carpeta.
+# Pueden contener contraseñas o tokens: nunca se versionan.
+# (La colección y los entornos del demo son los .json de postman/, sin secretos.)
+.postman/
+postman/collections/
+postman/environments/
+postman/globals/
+postman/documents/
+postman/flows/
+postman/mocks/
+postman/specs/
