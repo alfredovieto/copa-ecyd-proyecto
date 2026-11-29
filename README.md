@@ -6,6 +6,8 @@ API REST para la inscripción de equipos a la Copa ECYD Mérida: registro de equ
 jugadores y documentos, envío de la inscripción y revisión administrativa.
 
 Proyecto final de **Ingeniería de Software I** — Universidad Anáhuac Mayab.
+
+**API pública:** https://copa-ecyd-api.onrender.com/api · comprobación: [`/api/health`](https://copa-ecyd-api.onrender.com/api/health)
 El contexto completo del producto (usuarios, reglas de negocio, modelo de datos y
 endpoints) está en [`PROYECTO.md`](PROYECTO.md).
 
