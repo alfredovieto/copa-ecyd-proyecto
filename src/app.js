@@ -8,11 +8,14 @@ const { noEncontrado, manejarErrores } = require('./middleware/errores')
 const app = express()
 
 app.disable('x-powered-by')
+// Render pone la API detrás de un proxy: así el límite de intentos usa la IP real
+app.set('trust proxy', 1)
 app.use(helmet())
 app.use(cors({ origin: env.CORS_ORIGIN === '*' ? '*' : env.CORS_ORIGIN.split(',') }))
 app.use(express.json({ limit: '1mb' }))
 
 app.use('/api/health', require('./routes/health'))
+app.use('/api/auth', require('./routes/auth'))
 
 app.use(noEncontrado)
 app.use(manejarErrores)
