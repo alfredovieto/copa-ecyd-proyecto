@@ -1,4 +1,4 @@
-import { Outlet } from 'react-router-dom'
+import { Outlet, ScrollRestoration } from 'react-router-dom'
 import SiteHeader from './SiteHeader'
 import SiteFooter from './SiteFooter'
 import AvisoServidor from '../AvisoServidor'
@@ -15,6 +15,8 @@ export default function PublicLayout({ children }) {
         {children ?? <Outlet />}
       </main>
       <SiteFooter />
+      {/* Al cambiar de página se vuelve al inicio (y al regresar, a donde estaba) */}
+      <ScrollRestoration />
     </div>
   )
 }

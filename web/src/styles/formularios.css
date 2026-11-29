@@ -1,0 +1,364 @@
+/*
+ * Formularios del flujo de inscripción (design-system §4): una decisión por pantalla,
+ * progreso visible, errores junto al campo, objetivos táctiles de 44 px y nada solo por color.
+ */
+
+.seccion-formulario {
+  max-width: 760px;
+  padding-block: var(--space-7) var(--space-8);
+  display: grid;
+  gap: var(--space-5);
+}
+
+.nota {
+  font-size: var(--font-size-sm);
+  color: var(--color-text-secondary);
+}
+
+/* ===== Progreso del trámite ===== */
+.pasos-inscripcion {
+  display: grid;
+  gap: var(--space-3);
+}
+.pasos-inscripcion__resumen {
+  font-size: var(--font-size-sm);
+  color: var(--color-text-secondary);
+}
+.pasos-inscripcion__lista {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.pasos-inscripcion__paso {
+  display: grid;
+  gap: var(--space-2);
+  justify-items: start;
+  padding-top: var(--space-2);
+  border-top: 4px solid var(--color-border);
+  font-size: var(--font-size-xs);
+  color: var(--color-text-secondary);
+}
+.pasos-inscripcion__paso--hecho {
+  border-top-color: var(--color-success);
+}
+.pasos-inscripcion__paso--actual {
+  border-top-color: var(--color-brand);
+  color: var(--color-text-primary);
+  font-weight: var(--font-weight-semibold);
+}
+.pasos-inscripcion__numero {
+  display: inline-grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: var(--radius-full);
+  border: 1px solid currentColor;
+  font-size: var(--font-size-xs);
+}
+.pasos-inscripcion__paso--hecho .pasos-inscripcion__numero {
+  background: var(--color-success);
+  border-color: var(--color-success);
+  color: #ffffff;
+}
+.pasos-inscripcion__paso--actual .pasos-inscripcion__numero {
+  background: var(--color-brand);
+  border-color: var(--color-brand);
+  color: var(--color-brand-contrast);
+}
+/* En celular solo se ven los números; el texto del paso actual va en el resumen de arriba */
+@media (max-width: 767px) {
+  .pasos-inscripcion__texto {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+  }
+}
+
+/* ===== Formulario y campos ===== */
+.formulario {
+  display: grid;
+  gap: var(--space-5);
+  padding: var(--space-5);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface-elevated);
+}
+@media (min-width: 768px) {
+  .formulario {
+    padding: var(--space-6);
+  }
+}
+.formulario h2:focus {
+  outline: none;
+}
+.campo {
+  display: grid;
+  gap: var(--space-2);
+}
+.campo__etiqueta {
+  font-weight: var(--font-weight-semibold);
+  padding: 0;
+}
+.campo__obligatorio {
+  color: var(--color-danger);
+}
+.campo__opcional {
+  font-weight: var(--font-weight-regular);
+  color: var(--color-text-secondary);
+}
+.campo__ayuda {
+  font-size: var(--font-size-sm);
+  color: var(--color-text-secondary);
+}
+.campo input,
+.campo select,
+.campo textarea {
+  width: 100%;
+  min-height: var(--touch-target);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-border-field);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-elevated);
+  font-size: var(--font-size-md); /* 16 px: evita el zoom automático de iOS */
+}
+.campo input:focus-visible,
+.campo select:focus-visible,
+.campo textarea:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 1px;
+}
+.campo--error input,
+.campo--error select,
+.campo--error textarea {
+  border: 2px solid var(--color-danger);
+}
+.campo__error {
+  display: flex;
+  gap: var(--space-2);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-danger);
+}
+.campo__error::before {
+  content: '⚠' / ''; /* icono decorativo: el lector de pantalla solo lee el mensaje */
+}
+.entrada-codigo {
+  font-family: ui-monospace, 'SFMono-Regular', Consolas, monospace;
+  letter-spacing: 0.02em;
+}
+
+/* ===== Grupos y opciones ===== */
+.grupo,
+.opciones {
+  display: grid;
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+.grupo legend {
+  padding: 0;
+  margin-bottom: var(--space-3);
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-semibold);
+}
+.opciones legend {
+  margin-bottom: var(--space-3);
+}
+.opciones__lista {
+  display: grid;
+  gap: var(--space-3);
+}
+.opcion {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  min-height: var(--touch-target);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--color-border-field);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+}
+.opcion:has(input:checked) {
+  border: 2px solid var(--color-brand);
+  background: color-mix(in srgb, var(--color-brand) 5%, var(--color-surface-elevated));
+}
+.opciones--error .opcion {
+  border-color: var(--color-danger);
+}
+.opcion input,
+.casilla input {
+  width: 20px;
+  height: 20px;
+  margin-top: 2px;
+  flex-shrink: 0;
+  accent-color: var(--color-brand);
+}
+.opcion__contenido {
+  display: grid;
+  gap: var(--space-1);
+}
+.opcion__titulo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  font-weight: var(--font-weight-semibold);
+}
+.opcion__detalle {
+  font-size: var(--font-size-sm);
+  color: var(--color-text-secondary);
+}
+.casilla {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  min-height: var(--touch-target);
+  padding-block: var(--space-2);
+  cursor: pointer;
+}
+
+.formulario__acciones {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+.formulario__acciones .btn {
+  flex: 1 1 auto;
+}
+@media (min-width: 768px) {
+  .formulario__acciones .btn {
+    flex: 0 0 auto;
+  }
+}
+
+/* ===== Código de acceso ===== */
+.codigo-acceso {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-5);
+  border: 2px dashed var(--color-brand);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface-elevated);
+}
+.codigo-acceso__etiqueta {
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--color-text-secondary);
+}
+.codigo-acceso__valor {
+  display: block;
+  overflow-wrap: anywhere;
+  font-family: ui-monospace, 'SFMono-Regular', Consolas, monospace;
+  font-size: var(--font-size-lg);
+  color: var(--color-text-primary);
+  user-select: all;
+}
+.codigo-acceso__acciones {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+.codigo-acceso__estado {
+  font-size: var(--font-size-sm);
+  color: var(--color-success);
+}
+.aviso--advertencia {
+  color: var(--color-warning);
+  background: color-mix(in srgb, var(--color-warning) 7%, var(--color-surface-elevated));
+}
+
+/* ===== Insignias de estado (siempre con texto) ===== */
+.insignia {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-full);
+  border: 1px solid currentColor;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+  white-space: nowrap;
+}
+.insignia::before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border-radius: var(--radius-full);
+  background: currentColor;
+}
+.insignia--neutro {
+  color: var(--color-text-secondary);
+}
+.insignia--info {
+  color: var(--color-info);
+}
+.insignia--advertencia {
+  color: var(--color-warning);
+}
+.insignia--exito {
+  color: var(--color-success);
+}
+.insignia--peligro {
+  color: var(--color-danger);
+}
+
+/* ===== Ficha de la inscripción ===== */
+.ficha-encabezado {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: var(--space-4);
+}
+.ficha-encabezado h1 {
+  margin-block: var(--space-2);
+}
+.ficha {
+  display: grid;
+  gap: var(--space-4);
+}
+.ficha__bloque {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-5);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface-elevated);
+}
+.ficha__bloque h2 {
+  font-size: var(--font-size-xl);
+}
+.ficha__datos {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+}
+.ficha__datos dt {
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--color-text-secondary);
+}
+.ficha__datos dd {
+  margin: var(--space-1) 0 0;
+  overflow-wrap: anywhere;
+}
+.lista-pendientes {
+  margin: 0;
+  padding-left: var(--space-5);
+  display: grid;
+  gap: var(--space-2);
+}

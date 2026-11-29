@@ -72,6 +72,17 @@ textarea {
   color: inherit;
 }
 
+/* Lo que recibe el foco o se enlaza con # no queda tapado por el header fijo */
+h1,
+h2,
+input,
+select,
+textarea,
+button,
+[tabindex='-1'] {
+  scroll-margin-top: calc(var(--header-height) + var(--space-4));
+}
+
 /* Foco visible en todo elemento interactivo (design-system §6) */
 :focus-visible {
   outline: 3px solid var(--color-focus);

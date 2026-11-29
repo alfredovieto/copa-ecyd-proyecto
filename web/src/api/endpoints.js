@@ -4,7 +4,7 @@
  * las del panel, el JWT guardado al iniciar sesión.
  */
 import { solicitar } from './cliente'
-import { obtenerInscripcionActual, obtenerToken } from './sesion'
+import { guardarInscripcionActual, obtenerInscripcionActual, obtenerToken } from './sesion'
 
 const panel = () => ({ token: obtenerToken() })
 
@@ -28,6 +28,17 @@ export const obtenerEdicionActiva = () => solicitar('/ediciones/activa').then((r
 // ---------- Responsable ----------
 /** Devuelve { inscripcion, codigoAcceso }: el código solo se recibe aquí, una vez. */
 export const crearInscripcion = (datos) => solicitar('/inscripciones', { metodo: 'POST', cuerpo: datos })
+
+/**
+ * Entra a una inscripción solo con el código de acceso (BR-ACC-06).
+ * Si es válido, guarda id + código en la pestaña y devuelve { id, estado }.
+ */
+export async function accederConCodigo(codigo) {
+  const limpio = codigo.trim()
+  const { inscripcion } = await solicitar('/inscripciones/acceso', { metodo: 'POST', cuerpo: { codigo: limpio } })
+  guardarInscripcionActual({ id: inscripcion.id, codigo: limpio })
+  return inscripcion
+}
 
 export function obtenerMiInscripcion() {
   const { id, codigo } = responsable()
