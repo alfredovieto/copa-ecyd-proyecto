@@ -21,3 +21,7 @@ desktop.ini
 # Configuración local de editores
 .vscode/
 .idea/
+
+# Instrucciones locales de Claude Code (no se versionan)
+CLAUDE.md
+.claude/
