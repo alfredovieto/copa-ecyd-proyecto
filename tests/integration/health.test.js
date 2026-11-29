@@ -2,11 +2,11 @@ const request = require('supertest')
 const app = require('../../src/app')
 
 describe('API base', () => {
-  test('GET /api/health responde 200 con el estado del servicio', async () => {
+  test('GET /api/health responde 200 con el estado del servicio y de la base de datos', async () => {
     const res = await request(app).get('/api/health')
 
     expect(res.status).toBe(200)
-    expect(res.body).toMatchObject({ estado: 'ok', servicio: 'copa-ecyd-api' })
+    expect(res.body).toMatchObject({ estado: 'ok', servicio: 'copa-ecyd-api', baseDeDatos: 'ok' })
   })
 
   test('una ruta inexistente responde 404 con el formato estándar de error', async () => {
