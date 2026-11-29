@@ -20,6 +20,9 @@ const esquema = z
     JWT_SECRET: textoOpcional,
     JWT_EXPIRES_IN: z.string().default('8h'),
     LOGIN_MAX_INTENTOS: z.coerce.number().int().positive().default(10),
+    SUPABASE_URL: textoOpcional,
+    SUPABASE_SERVICE_ROLE_KEY: textoOpcional,
+    SUPABASE_BUCKET: z.string().default('documentos'),
   })
   .transform((valores) => ({
     ...valores,
@@ -30,6 +33,9 @@ const esquema = z
   .superRefine((valores, ctx) => {
     if (valores.NODE_ENV === 'production' && !valores.DATABASE_URL) {
       ctx.addIssue({ code: 'custom', path: ['DATABASE_URL'], message: 'es obligatoria en producción' })
+    }
+    if (valores.NODE_ENV === 'production' && (!valores.SUPABASE_URL || !valores.SUPABASE_SERVICE_ROLE_KEY)) {
+      ctx.addIssue({ code: 'custom', path: ['SUPABASE_SERVICE_ROLE_KEY'], message: 'Storage es obligatorio en producción' })
     }
     if (!valores.JWT_SECRET || valores.JWT_SECRET.length < 32) {
       ctx.addIssue({ code: 'custom', path: ['JWT_SECRET'], message: 'es obligatoria y debe tener al menos 32 caracteres' })

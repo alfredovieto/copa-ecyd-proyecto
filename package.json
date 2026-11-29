@@ -15,12 +15,14 @@
     "test:integration": "jest tests/integration --runInBand",
     "prepare": "husky",
     "db:migrate": "node db/migrar.js",
-    "db:seed": "node db/seed.js"
+    "db:seed": "node db/seed.js",
+    "storage:probar": "node scripts/probarStorage.js"
   },
   "keywords": [],
   "author": "Alfredo Vieto",
   "license": "ISC",
   "dependencies": {
+    "@supabase/supabase-js": "^2.119.2",
     "bcryptjs": "^3.0.3",
     "cors": "^2.8.6",
     "dotenv": "^18.0.10",
@@ -28,6 +30,7 @@
     "express-rate-limit": "^8.7.5",
     "helmet": "^8.3.0",
     "jsonwebtoken": "^9.0.3",
+    "multer": "^2.5.0",
     "pg": "^8.23.1",
     "zod": "^4.6.7"
   },
