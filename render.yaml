@@ -1,0 +1,36 @@
+# Blueprint de Render: despliegue de la API (Web Service).
+# Render → New → Blueprint → este repositorio. Las variables con `sync: false`
+# se capturan en el panel de Render al crear el servicio; nunca van en el repo.
+services:
+  - type: web
+    name: copa-ecyd-api
+    runtime: node
+    region: oregon            # misma región que Supabase (us-west-2): menos latencia
+    plan: free
+    branch: main
+    autoDeploy: true          # cada push a main se despliega solo
+    # Sin dependencias de desarrollo ni scripts (husky) en producción; luego aplica migraciones pendientes
+    buildCommand: npm ci --omit=dev --ignore-scripts && npm run db:migrate
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NODE_VERSION
+        value: "22"
+      - key: JWT_EXPIRES_IN
+        value: 8h
+      - key: JWT_SECRET
+        generateValue: true   # Render genera un secreto aleatorio
+      - key: SUPABASE_BUCKET
+        value: documentos
+      - key: CORS_ORIGIN
+        value: "*"
+      - key: DATABASE_URL     # Transaction pooler (6543)
+        sync: false
+      - key: DIRECT_URL       # Session pooler (5432), para migraciones
+        sync: false
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false

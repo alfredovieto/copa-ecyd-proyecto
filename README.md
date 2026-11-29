@@ -95,6 +95,18 @@ Los documentos (acta, CURP, foto, responsiva e identificación del DT) se guarda
 y un máximo de 10 MB. El panel los consulta con URLs firmadas que expiran en 5 minutos.
 En las pruebas automatizadas se usa un almacenamiento en memoria.
 
+## Despliegue (Render)
+
+La API se despliega en Render como *Web Service* a partir de `render.yaml` (Blueprint):
+
+- **Build:** `npm ci --omit=dev --ignore-scripts && npm run db:migrate` (solo dependencias de
+  producción; aplica las migraciones pendientes antes de arrancar).
+- **Start:** `npm start` · **Health check:** `/api/health` · **Región:** Oregon (igual que Supabase).
+- **Auto-deploy:** cada push a `main`.
+- Las variables secretas (`DATABASE_URL`, `DIRECT_URL`, `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`)
+  se capturan en el panel de Render; `JWT_SECRET` lo genera Render.
+- El plan gratuito se duerme tras un rato sin tráfico: la primera petición tarda unos segundos.
+
 ## Formato de errores
 
 Todas las respuestas de error tienen la misma forma:
