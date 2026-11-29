@@ -141,6 +141,7 @@ Cada regla tiene un ID estable. El código y las pruebas lo citan.
 | BR-ACC-01 | El código de acceso nunca da permisos del panel |
 | BR-ACC-02 | El código es aleatorio (32 bytes), no adivinable; se guarda solo su hash SHA-256 y se muestra **una sola vez** al crear la inscripción |
 | BR-ACC-05 | El código solo alcanza su propia inscripción |
+| BR-ACC-06 | Para volver a entrar basta el código: la API lo busca por su hash y responde solo con el id y el estado de esa inscripción. Intentos limitados por IP (`ACCESO_MAX_INTENTOS`, 20 cada 15 min) |
 | BR-ACC-07 | Se puede editar en `borrador`; en `cambios_solicitados`, solo jugadores y documentos. En otros estados, solo consulta → `409` |
 
 ### 4.7 Cierre
@@ -265,6 +266,7 @@ Prefijo `/api`. 🔓 público · 🔑 código de acceso (`X-Codigo-Acceso`) · �
 | Método | Ruta | Acceso | Descripción |
 |---|---|---|---|
 | POST | `/inscripciones` | 🔓 | Crea equipo + responsable + DT + inscripción `borrador`. Devuelve `id` y `codigoAcceso` (una sola vez) |
+| POST | `/inscripciones/acceso` | 🔓 | `{ "codigo": "…" }` → `{ id, estado }` de su inscripción, para entrar solo con el código (con límite de intentos) |
 | GET | `/inscripciones/:id` | 🔑 | Estado y detalle de su inscripción, con lo que le falta |
 | POST | `/inscripciones/:id/jugadores` | 🔑 | Agrega jugador (BR-PLAYER-02, 03) |
 | PUT | `/inscripciones/:id/jugadores/:jugadorId` | 🔑 | Edita jugador (BR-ACC-07) |

@@ -111,7 +111,7 @@ La carpeta `postman/` trae la colección del demo (`copa-ecyd.postman_collection
 4. Con el seed cargado (`npm run db:seed -- --reset`), corre la colección completa con el **Runner**.
 
 Recorre el flujo de punta a punta —inscripción, jugadores, documentos, envío, pago, revisión,
-aprobación y dashboard— y prueba un caso de error por cada regla de negocio (50 requests,
+aprobación y dashboard— y prueba un caso de error por cada regla de negocio (52 requests,
 más de 100 verificaciones). Se puede repetir sin reiniciar la base: cada corrida crea un equipo nuevo.
 
 ## Documentos

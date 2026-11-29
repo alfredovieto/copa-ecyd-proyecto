@@ -317,6 +317,95 @@
               }
             }
           ]
+        },
+        {
+          "name": "Entrar solo con el código (BR-ACC-06)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/inscripciones/acceso",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "inscripciones",
+                "acceso"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"codigo\": \"{{codigoAcceso}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "",
+                  "const r = pm.response.json();",
+                  "pm.test('Devuelve la inscripción del código', () => pm.expect(r.inscripcion.id).to.eql(pm.collectionVariables.get('inscripcionId')));",
+                  "pm.test('Solo id y estado', () => pm.expect(Object.keys(r.inscripcion)).to.have.members(['id', 'estado']));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Error: entrar con código inválido (403)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/inscripciones/acceso",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "inscripciones",
+                "acceso"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"codigo\": \"codigo-inventado\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 403', () => pm.response.to.have.status(403));",
+                  "pm.test('Error CODIGO_INVALIDO', () => pm.expect(pm.response.json().error.codigo).to.eql('CODIGO_INVALIDO'));"
+                ]
+              }
+            }
+          ]
         }
       ]
     },
