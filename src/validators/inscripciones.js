@@ -31,4 +31,9 @@ const esquemaCrearInscripcion = z.object({
   dt: adulto.optional(),
 })
 
-module.exports = { esquemaCrearInscripcion, adulto, telefono, texto }
+const esquemaEnviar = z.object({
+  aceptaReglamento: z.literal(true, { error: 'Debes aceptar el reglamento para enviar la inscripción' }),
+  versionReglamento: z.string().trim().min(1).max(60).default('reglamento-2027-v1'),
+})
+
+module.exports = { esquemaCrearInscripcion, esquemaEnviar, adulto, telefono, texto }

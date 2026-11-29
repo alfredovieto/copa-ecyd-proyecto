@@ -1,7 +1,7 @@
 const { Router } = require('express')
 const validar = require('../middleware/validar')
 const { accesoInscripcion, idValido } = require('../middleware/accesoInscripcion')
-const { esquemaCrearInscripcion } = require('../validators/inscripciones')
+const { esquemaCrearInscripcion, esquemaEnviar } = require('../validators/inscripciones')
 const { esquemaJugador, esquemaTipoDocumento } = require('../validators/jugadores')
 const { subirUnArchivo } = require('../middleware/upload')
 const controller = require('../controllers/inscripcionesController')
@@ -13,6 +13,8 @@ const jugadorValido = idValido('jugadorId', 'JUGADOR_NO_ENCONTRADO', 'El jugador
 
 router.post('/', validar(esquemaCrearInscripcion), controller.crear)
 router.get('/:id', accesoInscripcion, controller.detalle)
+router.post('/:id/enviar', accesoInscripcion, validar(esquemaEnviar), controller.enviar)
+router.post('/:id/pago/simular', accesoInscripcion, controller.pagar)
 
 // Jugadores (solo el responsable, con su código de acceso)
 router.post('/:id/jugadores', accesoInscripcion, validar(esquemaJugador), jugadores.agregar)

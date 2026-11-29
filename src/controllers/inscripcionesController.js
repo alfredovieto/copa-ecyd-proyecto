@@ -1,5 +1,6 @@
 const inscripcionService = require('../services/inscripcionService')
 const edicionService = require('../services/edicionService')
+const pagoService = require('../services/pagoService')
 
 const edicionActiva = async (req, res) => {
   res.status(200).json({ edicion: await edicionService.obtenerEdicionActiva() })
@@ -18,4 +19,16 @@ const detalle = async (req, res) => {
   res.status(200).json({ inscripcion: await inscripcionService.obtenerDetalle(req.inscripcion.id) })
 }
 
-module.exports = { edicionActiva, crear, detalle }
+const enviar = async (req, res) => {
+  res.status(200).json({ inscripcion: await inscripcionService.enviarInscripcion(req.inscripcion.id, req.body) })
+}
+
+const pagar = async (req, res) => {
+  const { pago, yaEstabaPagado } = await pagoService.simularPago(req.inscripcion.id)
+  res.status(200).json({
+    pago,
+    mensaje: yaEstabaPagado ? 'El pago ya estaba registrado' : 'Pago simulado registrado',
+  })
+}
+
+module.exports = { edicionActiva, crear, detalle, enviar, pagar }

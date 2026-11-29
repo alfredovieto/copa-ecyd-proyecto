@@ -4,6 +4,7 @@ const { generarCodigoAcceso, hashCodigoAcceso } = require('../utils/codigoAcceso
 const { verificarInscripcionesAbiertas } = require('./edicionService')
 const { evaluarCompletitud } = require('./completitud')
 const { registrarEvento } = require('./auditoria')
+const { contextoEditable } = require('./jugadorService')
 
 /**
  * BR-TEAM-06: un mismo adulto (por correo, dentro de la edición) puede ser responsable o DT
@@ -182,4 +183,82 @@ const obtenerDetalle = async (inscripcionId) => {
   }
 }
 
-module.exports = { crearInscripcion, obtenerDetalle }
+/**
+ * Lee, dentro de la transacción, lo necesario para evaluar la completitud (PROYECTO.md §5.1).
+ */
+const cargarCompletitud = async (c, equipoId) => {
+  const categoria = await db.consultarUno(
+    `SELECT c.min_jugadores, c.max_jugadores, c.precio_centavos, c.moneda
+       FROM equipos eq JOIN categorias c ON c.id = eq.categoria_id
+      WHERE eq.id = $1`,
+    [equipoId],
+    c,
+  )
+  const jugadores = await db.consultar(
+    `SELECT j.id, j.nombres, j.apellidos,
+            COALESCE(json_agg(json_build_object('tipo', d.tipo)) FILTER (WHERE d.id IS NOT NULL), '[]') AS documentos
+       FROM jugadores j
+       LEFT JOIN documentos d ON d.jugador_id = j.id AND d.sustituido_en IS NULL
+      WHERE j.equipo_id = $1
+      GROUP BY j.id`,
+    [equipoId],
+    c,
+  )
+  const documentoDt = await db.consultarUno(
+    `SELECT d.id
+       FROM miembros_equipo m
+       JOIN documentos d ON d.adulto_id = m.adulto_id AND d.tipo = 'identificacion_oficial' AND d.sustituido_en IS NULL
+      WHERE m.equipo_id = $1 AND m.rol = 'dt'`,
+    [equipoId],
+    c,
+  )
+  return { categoria, jugadores, documentoDt }
+}
+
+/**
+ * borrador / cambios_solicitados → enviada (PROYECTO.md §5.1).
+ * El responsable acepta el reglamento en este paso. Si falta algo → 422 con la lista de pendientes.
+ * Al primer envío se crea el pago con el precio de la categoría (BR-PAY-08).
+ */
+const enviarInscripcion = async (inscripcionId, { versionReglamento }) => {
+  await db.transaccion(async (c) => {
+    const ctx = await contextoEditable(c, inscripcionId)
+    const { categoria, jugadores, documentoDt } = await cargarCompletitud(c, ctx.equipoId)
+
+    const pendientes = evaluarCompletitud({ categoria, jugadores, documentoDt, aceptaReglamento: true })
+    if (pendientes.length > 0) {
+      throw new AppError(422, 'INSCRIPCION_INCOMPLETA', 'A la inscripción todavía le faltan datos', pendientes)
+    }
+
+    await db.consultar(
+      `UPDATE inscripciones
+          SET estado = 'enviada', enviada_en = now(), acepta_reglamento_en = now(), version_reglamento = $2
+        WHERE id = $1`,
+      [inscripcionId, versionReglamento],
+      c,
+    )
+
+    await db.consultar(
+      `INSERT INTO pagos (inscripcion_id, edicion_id, monto_centavos, moneda)
+       VALUES ($1, $2, $3, $4)
+       ON CONFLICT (inscripcion_id) DO NOTHING`,
+      [inscripcionId, ctx.edicionId, categoria.precioCentavos, categoria.moneda],
+      c,
+    )
+
+    await registrarEvento(c, {
+      edicionId: ctx.edicionId,
+      actorTipo: 'responsable',
+      accion: 'enviar_inscripcion',
+      entidad: 'inscripcion',
+      entidadId: inscripcionId,
+      estadoPrevio: ctx.estado,
+      estadoNuevo: 'enviada',
+      metadata: { versionReglamento },
+    })
+  })
+
+  return obtenerDetalle(inscripcionId)
+}
+
+module.exports = { crearInscripcion, obtenerDetalle, enviarInscripcion }
