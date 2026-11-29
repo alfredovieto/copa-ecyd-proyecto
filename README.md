@@ -1,5 +1,7 @@
 # Copa ECYD — API de inscripciones
 
+[![CI](https://github.com/alfredovieto/copa-ecyd-proyecto/actions/workflows/ci.yml/badge.svg)](https://github.com/alfredovieto/copa-ecyd-proyecto/actions/workflows/ci.yml)
+
 API REST para la inscripción de equipos a la Copa ECYD Mérida: registro de equipos,
 jugadores y documentos, envío de la inscripción y revisión administrativa.
 
@@ -35,14 +37,19 @@ curl http://localhost:5000/api/health
 |---|---|
 | `npm run dev` | Servidor con recarga automática (nodemon) |
 | `npm start` | Servidor en modo normal |
-| `npm test` | Todas las pruebas (unitarias e integración) |
-| `npm run test:unit` | Solo pruebas unitarias |
+| `npm test` | Todas las pruebas (unitarias e integración; necesita `DATABASE_URL_TEST`) |
+| `npm run test:unit` | Solo pruebas unitarias (sin base de datos, segundos) |
 | `npm run test:integration` | Solo pruebas de integración |
 | `npm run db:migrate` | Aplica las migraciones pendientes de `db/migraciones/` |
 | `npm run db:seed` | Carga datos ficticios (`-- --reset` para vaciar y volver a cargar) |
 | `npm run storage:probar` | Comprueba la conexión con el bucket privado de Supabase Storage |
 
-Antes de cada `git push` se ejecuta `npm test` automáticamente (hook de husky).
+## Pruebas e integración continua
+
+- **Antes de cada `git push`** el hook de husky corre las pruebas unitarias (`npm run test:unit`).
+- **En cada push a `main`**, GitHub Actions corre la suite completa —unitarias e integración—
+  contra un PostgreSQL propio del runner (`.github/workflows/ci.yml`). No usa la base de Supabase.
+- Las pruebas de integración recrean un esquema aislado (`test`) en cada corrida.
 
 ## Estructura
 
