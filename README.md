@@ -13,7 +13,8 @@ endpoints) está en [`PROYECTO.md`](PROYECTO.md).
 
 ## Stack
 
-Node.js · Express 5 · PostgreSQL (Supabase) con `pg` y migraciones SQL · Jest + Supertest · Render
+- **API:** Node.js · Express 5 · PostgreSQL (Supabase) con `pg` y migraciones SQL · Jest + Supertest · Render
+- **Frontend (`web/`):** React + Vite · React Router · Vitest + Testing Library
 
 ## Cómo correrlo en local
 
@@ -33,6 +34,19 @@ La API queda en `http://localhost:5000/api`. Comprobación rápida:
 curl http://localhost:5000/api/health
 ```
 
+### Frontend
+
+En otra terminal, con la API corriendo:
+
+```bash
+cd web
+npm install
+cp .env.example .env     # VITE_API_URL apunta a la API local
+npm run dev              # http://localhost:5173
+```
+
+Scripts del frontend (dentro de `web/`): `npm run dev`, `npm test`, `npm run lint`, `npm run build`.
+
 ## Scripts
 
 | Comando | Qué hace |
@@ -48,9 +62,12 @@ curl http://localhost:5000/api/health
 
 ## Pruebas e integración continua
 
-- **Antes de cada `git push`** el hook de husky corre las pruebas unitarias (`npm run test:unit`).
-- **En cada push a `main`**, GitHub Actions corre la suite completa —unitarias e integración—
-  contra un PostgreSQL propio del runner (`.github/workflows/ci.yml`). No usa la base de Supabase.
+- **Antes de cada `git push`** el hook de husky corre las pruebas unitarias del backend
+  (`npm run test:unit`) y las del frontend (`npm --prefix web test`).
+- **En cada push a `main`**, GitHub Actions corre dos jobs (`.github/workflows/ci.yml`):
+  - **Backend:** la suite completa —unitarias e integración— contra un PostgreSQL propio
+    del runner. No usa la base de Supabase.
+  - **Frontend:** lint, pruebas de componentes y build de producción de `web/`.
 - Las pruebas de integración recrean un esquema aislado (`test`) en cada corrida.
 
 ## Estructura
@@ -73,6 +90,13 @@ tests/
 ├── setup/           # recrea el esquema de pruebas
 ├── unit/
 └── integration/
+web/                 # frontend (React + Vite)
+├── src/
+│   ├── components/  # layout y componentes reutilizables
+│   ├── pages/       # una página por ruta
+│   ├── styles/      # tokens del design system, base y layout
+│   └── routes.jsx   # rutas de la aplicación
+└── tests/           # pruebas de componentes (Vitest + Testing Library)
 ```
 
 ## Demo con Postman
