@@ -1,0 +1,73 @@
+/*
+ * Tokens del design system (docs de plataforma_web_inscripciones → design-system.md §2).
+ * Los componentes consumen SIEMPRE el token, nunca el valor literal: así la paleta puede
+ * cambiar (por ejemplo al recibir el logo institucional) sin tocar ningún componente.
+ *
+ * Colores tomados del prototipo de Claude Design y verificados contra el fondo:
+ *   texto ≥ 4.5:1 y bordes de campo / foco ≥ 3:1 (RNF-13).
+ *   El oro (#C9A961) no llega a 3:1 sobre el fondo claro: solo se usa como fondo
+ *   con texto oscuro encima (7.6:1) o como detalle decorativo, nunca como texto.
+ */
+:root {
+  /* Espaciado: escala cerrada 4 · 8 · 12 · 16 · 24 · 32 · 48 · 64 */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+  --space-8: 64px;
+
+  /* Radios */
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-full: 9999px;
+
+  /* Tipografía: solo Montserrat (autoalojada), pesos 400 · 500 · 600 */
+  --font-family: 'Montserrat', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-size-xs: 12px;
+  --font-size-sm: 14px;
+  --font-size-md: 16px;
+  --font-size-lg: 18px;
+  --font-size-xl: 20px;
+  --font-size-2xl: 24px;
+  --font-size-3xl: 32px;
+  --font-size-4xl: 40px;
+  --font-weight-regular: 400;
+  --font-weight-medium: 500;
+  --font-weight-semibold: 600;
+  --line-height-tight: 1.2;
+  --line-height-base: 1.55;
+
+  /* Color por rol (contraste medido sobre --color-surface #FAF8F3) */
+  --color-surface: #faf8f3;
+  --color-surface-muted: #f2eee4;
+  --color-surface-elevated: #ffffff;
+  --color-border: rgba(33, 26, 24, 0.12); /* separadores decorativos */
+  --color-border-field: #8c817d; /* bordes de campo: 3.56:1 */
+  --color-text-primary: #211a18; /* 16.1:1 */
+  --color-text-secondary: #6f6663; /* 5.27:1 */
+  --color-brand: #a8473f; /* terracota: 5.44:1 como texto */
+  --color-brand-strong: #7e3029; /* 8.45:1 */
+  --color-brand-contrast: #ffffff; /* texto sobre brand: 5.77:1 */
+  --color-accent: #c9a961; /* oro: solo fondo o decoración */
+  --color-accent-soft: #e5d5a6; /* oro claro sobre brand-strong: 6.15:1 */
+  --color-accent-contrast: #211a18; /* texto sobre oro: 7.61:1 */
+  --color-success: #2e6b3f;
+  --color-warning: #8a5a00;
+  --color-danger: #b3261e;
+  --color-info: #1f5f8b;
+  --color-focus: #1f5f8b; /* anillo de foco: 6.45:1, distinto del brand */
+
+  /* Interacción */
+  --touch-target: 44px; /* objetivo táctil mínimo */
+  --header-height: 72px;
+  --content-max: 1200px;
+  --gutter: clamp(var(--space-4), 4vw, var(--space-8));
+  --transition: 160ms ease;
+}
+
+/* Breakpoints de referencia (CSS no admite variables en @media):
+   sm 360 (base, mobile-first) · md 768 · lg 1024 · xl 1280 */

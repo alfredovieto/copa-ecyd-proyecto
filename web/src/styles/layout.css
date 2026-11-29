@@ -1,0 +1,253 @@
+/*
+ * Layout público: contenedor, botones, header con menú móvil y footer.
+ * Composición tomada del prototipo de Claude Design, corrigiendo sus defectos medidos:
+ * botón de menú cortado a 360 px, botones de 36 px y contraste del oro sobre terracota.
+ */
+
+.app-shell {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+}
+
+.app-main {
+  flex: 1;
+  padding-top: var(--header-height);
+}
+
+.container {
+  width: 100%;
+  max-width: var(--content-max);
+  margin: 0 auto;
+  padding-inline: var(--gutter);
+}
+
+/* ===== Botones ===== */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: var(--touch-target);
+  padding: var(--space-3) var(--space-5);
+  border: 1px solid transparent;
+  border-radius: var(--radius-full);
+  font-size: var(--font-size-md);
+  font-weight: var(--font-weight-semibold);
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    background var(--transition),
+    border-color var(--transition),
+    transform var(--transition);
+}
+.btn:hover {
+  transform: translateY(-1px);
+}
+.btn:disabled,
+.btn[aria-disabled='true'] {
+  opacity: 0.55;
+  cursor: not-allowed;
+  transform: none;
+}
+.btn-primary {
+  background: var(--color-brand);
+  color: var(--color-brand-contrast);
+}
+.btn-primary:hover {
+  background: var(--color-brand-strong);
+}
+.btn-accent {
+  background: var(--color-accent);
+  color: var(--color-accent-contrast);
+}
+.btn-ghost {
+  background: transparent;
+  color: var(--color-text-primary);
+  border-color: var(--color-border-field);
+}
+.btn-ghost:hover {
+  background: var(--color-surface-muted);
+}
+
+/* ===== Header ===== */
+.site-header {
+  position: fixed;
+  inset: 0 0 auto 0;
+  z-index: 50;
+  height: var(--header-height);
+  background: color-mix(in srgb, var(--color-surface) 92%, transparent);
+  backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--color-border);
+}
+.site-header__inner {
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+.brand {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--touch-target);
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-primary);
+  text-decoration: none;
+  white-space: nowrap;
+}
+.brand__accent {
+  color: var(--color-brand);
+}
+
+.site-nav__list {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.site-nav__link {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--touch-target);
+  padding: 0 var(--space-4);
+  border-radius: var(--radius-full);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-text-primary);
+  text-decoration: none;
+}
+.site-nav__link:hover {
+  background: var(--color-surface-muted);
+}
+.site-nav__link.active {
+  background: var(--color-brand);
+  color: var(--color-brand-contrast);
+}
+
+.menu-toggle {
+  display: none;
+  width: var(--touch-target);
+  height: var(--touch-target);
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--color-border-field);
+  border-radius: var(--radius-full);
+  background: transparent;
+  cursor: pointer;
+}
+
+@media (max-width: 1023px) {
+  .menu-toggle {
+    display: inline-flex;
+  }
+  .site-nav {
+    display: none;
+    position: absolute;
+    top: var(--header-height);
+    left: 0;
+    right: 0;
+    background: var(--color-surface);
+    border-bottom: 1px solid var(--color-border);
+    padding: var(--space-4) var(--gutter) var(--space-5);
+  }
+  .site-nav.open {
+    display: block;
+  }
+  .site-nav__list {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .site-nav__link {
+    width: 100%;
+  }
+  .site-nav__cta {
+    margin-top: var(--space-2);
+  }
+  .site-nav__cta .btn {
+    width: 100%;
+  }
+}
+
+/* ===== Footer ===== */
+.site-footer {
+  margin-top: var(--space-8);
+  padding: var(--space-8) 0 var(--space-6);
+  background: var(--color-brand-strong);
+  color: var(--color-brand-contrast);
+}
+.site-footer a {
+  color: var(--color-brand-contrast);
+}
+.site-footer__grid {
+  display: grid;
+  gap: var(--space-6);
+  grid-template-columns: 1fr;
+}
+@media (min-width: 768px) {
+  .site-footer__grid {
+    grid-template-columns: 2fr 1fr 1fr;
+  }
+}
+.site-footer__brand {
+  font-size: var(--font-size-xl);
+  font-weight: var(--font-weight-semibold);
+  margin-bottom: var(--space-3);
+}
+.site-footer h2 {
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--color-accent-soft);
+  margin-bottom: var(--space-3);
+}
+.site-footer ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-1);
+}
+.site-footer li a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--touch-target);
+  font-size: var(--font-size-sm);
+}
+.site-footer__bottom {
+  max-width: none;
+  margin-top: var(--space-7);
+  padding-top: var(--space-5);
+  border-top: 1px solid color-mix(in srgb, var(--color-accent-soft) 35%, transparent);
+  font-size: var(--font-size-xs);
+}
+
+/* ===== Páginas de estado (404, error, en construcción) ===== */
+.status-page {
+  padding-block: var(--space-8);
+  display: grid;
+  gap: var(--space-4);
+  justify-items: start;
+}
+.eyebrow {
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--color-brand);
+}
+.lead {
+  font-size: var(--font-size-lg);
+  color: var(--color-text-secondary);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
