@@ -45,6 +45,9 @@
     "roots": [
       "<rootDir>/tests"
     ],
+    "setupFiles": [
+      "./tests/setup/entorno.js"
+    ],
     "clearMocks": true,
     "globalSetup": "./tests/setup/global.js",
     "setupFilesAfterEnv": [

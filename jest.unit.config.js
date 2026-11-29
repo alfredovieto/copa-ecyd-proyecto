@@ -6,4 +6,5 @@ module.exports = {
   testEnvironment: 'node',
   clearMocks: true,
   roots: ['<rootDir>/tests/unit'],
+  setupFiles: ['<rootDir>/tests/setup/entorno.js'],
 }
