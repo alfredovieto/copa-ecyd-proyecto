@@ -13,6 +13,9 @@ logs/
 # Reportes de pruebas
 coverage/
 
+# Build del frontend (lo genera Vercel en cada despliegue)
+dist/
+
 # Archivos del sistema operativo
 .DS_Store
 Thumbs.db
