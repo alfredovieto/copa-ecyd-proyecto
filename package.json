@@ -13,16 +13,20 @@
     "test": "jest --runInBand",
     "test:unit": "jest tests/unit",
     "test:integration": "jest tests/integration --runInBand",
-    "prepare": "husky"
+    "prepare": "husky",
+    "db:migrate": "node db/migrar.js",
+    "db:seed": "node db/seed.js"
   },
   "keywords": [],
   "author": "Alfredo Vieto",
   "license": "ISC",
   "dependencies": {
+    "bcryptjs": "^3.0.3",
     "cors": "^2.8.6",
     "dotenv": "^18.0.10",
     "express": "^5.3.0",
     "helmet": "^8.3.0",
+    "pg": "^8.23.1",
     "zod": "^4.6.7"
   },
   "devDependencies": {
@@ -33,6 +37,10 @@
   },
   "jest": {
     "testEnvironment": "node",
-    "clearMocks": true
+    "clearMocks": true,
+    "globalSetup": "./tests/setup/global.js",
+    "setupFilesAfterEnv": [
+      "./tests/setup/cerrarConexiones.js"
+    ]
   }
 }
