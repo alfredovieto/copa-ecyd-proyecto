@@ -73,6 +73,21 @@ tests/
 └── integration/
 ```
 
+## Demo con Postman
+
+La carpeta `postman/` trae la colección del demo (`copa-ecyd.postman_collection.json`), dos entornos
+(`local` y `render`) y archivos ficticios para subir como documentos (`postman/archivos/`).
+
+1. Importa la colección y los dos entornos en Postman.
+2. En el entorno, llena `passwordDemo` con la contraseña de los usuarios demo (`SEED_ADMIN_PASSWORD`).
+3. En Postman → *Settings → General → Working directory*, elige la raíz de este repositorio
+   (para que encuentre `postman/archivos/…`).
+4. Con el seed cargado (`npm run db:seed -- --reset`), corre la colección completa con el **Runner**.
+
+Recorre el flujo de punta a punta —inscripción, jugadores, documentos, envío, pago, revisión,
+aprobación y dashboard— y prueba un caso de error por cada regla de negocio (50 requests,
+más de 100 verificaciones). Se puede repetir sin reiniciar la base: cada corrida crea un equipo nuevo.
+
 ## Documentos
 
 Los documentos (acta, CURP, foto, responsiva e identificación del DT) se guardan en el bucket
