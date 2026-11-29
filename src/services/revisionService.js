@@ -139,6 +139,12 @@ const revisarDocumento = (documentoId, { estado, motivoRechazo, comentarioRechaz
       c,
     )
     if (!doc) throw new AppError(404, 'DOCUMENTO_NO_ENCONTRADO', 'El documento no existe')
+
+    // Bloquea al jugador: si se revisan varios de sus documentos al mismo tiempo, cada revisión
+    // espera a la anterior y el recálculo de su estado ve todas las revisiones confirmadas.
+    if (doc.jugadorId) {
+      await db.consultar('SELECT id FROM jugadores WHERE id = $1 FOR UPDATE', [doc.jugadorId], c)
+    }
     if (doc.sustituidoEn) {
       throw new AppError(409, 'DOCUMENTO_SUSTITUIDO', 'Este documento ya fue reemplazado por uno más reciente')
     }
