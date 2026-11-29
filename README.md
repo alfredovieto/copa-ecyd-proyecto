@@ -1,57 +1,65 @@
-# backend_ing_soft
+# Copa ECYD — API de inscripciones
 
-API REST para gestionar tareas por usuario, con autenticación JWT. Está hecha con Node.js, Express y MongoDB (Mongoose).
+API REST para la inscripción de equipos a la Copa ECYD Mérida: registro de equipos,
+jugadores y documentos, envío de la inscripción y revisión administrativa.
 
-## Requisitos
+Proyecto final de **Ingeniería de Software I** — Universidad Anáhuac Mayab.
+El contexto completo del producto (usuarios, reglas de negocio, modelo de datos y
+endpoints) está en [`PROYECTO.md`](PROYECTO.md).
 
-- Node.js
-- Una base de datos MongoDB, local o en la nube
+## Stack
 
-## Instalación
+Node.js · Express 5 · PostgreSQL (Supabase) · Jest + Supertest · Render
+
+## Cómo correrlo en local
+
+Requisitos: Node.js 20 o superior.
 
 ```bash
 npm install
-cp .env.example .env
+cp .env.example .env     # y llena los valores
+npm run dev              # servidor con recarga automática
 ```
 
-Después, edita `.env` con tus valores:
-
-| Variable     | Descripción                                                  |
-| ------------ | ------------------------------------------------------------ |
-| `PORT`       | Puerto del servidor. Si no se define, se usa el 5000.        |
-| `MONGO_DB`   | Cadena de conexión a MongoDB.                                |
-| `JWT_SECRET` | Clave para firmar los tokens JWT.                            |
-| `NODE_ENV`   | Con `production`, las respuestas de error no incluyen el stack. |
-
-## Ejecución
+La API queda en `http://localhost:5000/api`. Comprobación rápida:
 
 ```bash
-npm start        # inicia el servidor
-npm run server   # inicia el servidor con recarga automática (nodemon)
+curl http://localhost:5000/api/health
 ```
 
-## Endpoints
+## Scripts
 
-Los endpoints privados requieren el encabezado `Authorization: Bearer <token>`. El token se obtiene al iniciar sesión.
+| Comando | Qué hace |
+|---|---|
+| `npm run dev` | Servidor con recarga automática (nodemon) |
+| `npm start` | Servidor en modo normal |
+| `npm test` | Todas las pruebas (unitarias e integración) |
+| `npm run test:unit` | Solo pruebas unitarias |
+| `npm run test:integration` | Solo pruebas de integración |
 
-| Método   | Ruta                  | Acceso  | Descripción            |
-| -------- | --------------------- | ------- | ---------------------- |
-| `POST`   | `/api/users/register` | Público | Registra un usuario    |
-| `POST`   | `/api/users/login`    | Público | Inicia sesión          |
-| `GET`    | `/api/users/datos`    | Privado | Devuelve datos del usuario |
-| `GET`    | `/api/tareas`         | Privado | Lista las tareas       |
-| `POST`   | `/api/tareas`         | Privado | Crea una tarea         |
-| `PUT`    | `/api/tareas/:id`     | Privado | Actualiza una tarea    |
-| `DELETE` | `/api/tareas/:id`     | Privado | Elimina una tarea      |
+Antes de cada `git push` se ejecuta `npm test` automáticamente (hook de husky).
 
 ## Estructura
 
 ```text
-backend/
-├── config/        # conexión a la base de datos
-├── controllers/   # lógica de cada endpoint
-├── middleware/    # autenticación y manejo de errores
-├── models/        # esquemas de Mongoose
-├── routes/        # definición de rutas
-└── server.js      # punto de entrada
+src/
+├── app.js           # configuración de Express (la importan las pruebas)
+├── server.js        # arranque del servidor
+├── config/          # variables de entorno validadas
+├── routes/          # definición de rutas
+├── controllers/     # entrada y salida HTTP
+├── services/        # reglas de negocio
+├── middleware/      # autenticación, validación y manejo de errores
+└── utils/           # utilidades puras
+tests/
+├── unit/
+└── integration/
+```
+
+## Formato de errores
+
+Todas las respuestas de error tienen la misma forma:
+
+```json
+{ "error": { "codigo": "RUTA_NO_ENCONTRADA", "mensaje": "No existe GET /api/no-existe" } }
 ```
