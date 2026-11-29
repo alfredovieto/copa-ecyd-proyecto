@@ -19,6 +19,9 @@ const REVISORES = ['registro', 'admin_tecnico']
 const inscripcionValida = idValido('id', 'INSCRIPCION_NO_ENCONTRADA', 'La inscripción no existe')
 const documentoValido = idValido('id', 'DOCUMENTO_NO_ENCONTRADO', 'El documento no existe')
 
+// Dashboard
+router.get('/dashboard', permitir(...TODOS), admin.dashboard)
+
 // Inscripciones
 router.get('/inscripciones', permitir(...TODOS), admin.listar)
 router.get('/inscripciones/:id', inscripcionValida, permitir(...TODOS), admin.detalle)

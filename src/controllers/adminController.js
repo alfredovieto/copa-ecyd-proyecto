@@ -1,4 +1,5 @@
 const revisionService = require('../services/revisionService')
+const dashboardService = require('../services/dashboardService')
 const AppError = require('../utils/AppError')
 const { esquemaFiltros } = require('../validators/admin')
 
@@ -23,4 +24,12 @@ const revisarDocumento = async (req, res) => {
   res.status(200).json(await revisionService.revisarDocumento(req.params.id, req.body, req.usuario))
 }
 
-module.exports = { listar, detalle, transicion, revisarDocumento }
+const dashboard = async (req, res) => {
+  const anio = req.query.anio === undefined ? undefined : Number(req.query.anio)
+  if (anio !== undefined && !Number.isInteger(anio)) {
+    throw new AppError(400, 'FILTRO_INVALIDO', 'anio debe ser un número entero')
+  }
+  res.status(200).json(await dashboardService.obtenerResumen({ anio }))
+}
+
+module.exports = { listar, detalle, transicion, revisarDocumento, dashboard }
