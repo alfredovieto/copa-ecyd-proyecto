@@ -19,7 +19,7 @@ describe('Páginas de estado', () => {
     await usuario.click(screen.getByRole('link', { name: 'Volver al inicio' }))
 
     expect(router.state.location.pathname).toBe('/')
-    expect(screen.getByRole('heading', { level: 1, name: 'Copa ECYD Mérida' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { level: 1, name: 'Copa ECYD Mérida 2027' })).toBeInTheDocument()
   })
 
   it('si una página falla, muestra la página de error sin exponer el detalle', () => {

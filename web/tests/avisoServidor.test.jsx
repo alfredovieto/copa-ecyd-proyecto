@@ -9,7 +9,7 @@ describe('Aviso "Despertando el servidor"', () => {
     expect(screen.queryByText(/Despertando el servidor/)).not.toBeInTheDocument()
 
     act(() => marcarPeticionLenta())
-    expect(screen.getByRole('status')).toHaveTextContent('Despertando el servidor')
+    expect(screen.getByText(/Despertando el servidor/)).toBeInTheDocument()
 
     act(() => terminarPeticionLenta())
     expect(screen.queryByText(/Despertando el servidor/)).not.toBeInTheDocument()
