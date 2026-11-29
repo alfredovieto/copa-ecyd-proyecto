@@ -42,6 +42,9 @@
   },
   "jest": {
     "testEnvironment": "node",
+    "roots": [
+      "<rootDir>/tests"
+    ],
     "clearMocks": true,
     "globalSetup": "./tests/setup/global.js",
     "setupFilesAfterEnv": [
