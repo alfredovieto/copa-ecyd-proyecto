@@ -11,7 +11,7 @@
     "dev": "nodemon src/server.js",
     "start": "node src/server.js",
     "test": "jest --runInBand",
-    "test:unit": "jest tests/unit",
+    "test:unit": "jest --config jest.unit.config.js",
     "test:integration": "jest tests/integration --runInBand",
     "prepare": "husky",
     "db:migrate": "node db/migrar.js",
