@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { accederConCodigo, obtenerMiInscripcion } from '../api/endpoints'
+import { accederConCodigo, obtenerMiInscripcion, subirIdentificacionDt } from '../api/endpoints'
 import { obtenerInscripcionActual, olvidarInscripcionActual } from '../api/sesion'
 import { formatearPrecio } from '../utils/formato'
 import Campo from '../components/form/Campo'
@@ -8,6 +8,9 @@ import CodigoAcceso from '../components/CodigoAcceso'
 import EstadoInscripcion from '../components/EstadoInscripcion'
 import PasosInscripcion from '../components/PasosInscripcion'
 import { Cargando, ErrorCarga } from '../components/EstadoCarga'
+import SeccionJugadores from '../components/inscripcion/SeccionJugadores'
+import FilaDocumento from '../components/inscripcion/FilaDocumento'
+import { DOCUMENTO_DT } from '../utils/documentos'
 
 export default function MiInscripcionPage() {
   const [sesion, setSesion] = useState(() => obtenerInscripcionActual())
@@ -93,37 +96,54 @@ function EntrarConCodigo({ aviso, onEntrar }) {
   )
 }
 
+const EDITABLES = ['borrador', 'cambios_solicitados']
+
 function DetalleInscripcion({ sesion, onSalir }) {
   const [resultado, setResultado] = useState({ estado: 'cargando', inscripcion: null, error: null })
   const [verCodigo, setVerCodigo] = useState(false)
+
+  const manejarError = useCallback(
+    (error) => {
+      // El código guardado ya no corresponde (403) o la inscripción no existe (404): se pide de nuevo.
+      if (error.status === 403 || error.status === 404) {
+        onSalir('Tu código ya no da acceso a esta inscripción. Vuelve a escribirlo.')
+        return
+      }
+      setResultado((r) => ({ ...r, estado: r.inscripcion ? 'listo' : 'error', error }))
+    },
+    [onSalir],
+  )
 
   useEffect(() => {
     let vigente = true
     obtenerMiInscripcion()
       .then((inscripcion) => vigente && setResultado({ estado: 'listo', inscripcion, error: null }))
-      .catch((error) => {
-        if (!vigente) return
-        // El código guardado ya no corresponde (403) o la inscripción no existe (404): se pide de nuevo.
-        if (error.status === 403 || error.status === 404) {
-          onSalir('Tu código ya no da acceso a esta inscripción. Vuelve a escribirlo.')
-          return
-        }
-        setResultado({ estado: 'error', inscripcion: null, error })
-      })
+      .catch((error) => vigente && manejarError(error))
     return () => {
       vigente = false
     }
-  }, [sesion, onSalir])
+  }, [sesion, manejarError])
+
+  // Recarga sin quitar la pantalla: se usa después de cada cambio para actualizar lo que falta.
+  const recargar = useCallback(async () => {
+    try {
+      const inscripcion = await obtenerMiInscripcion()
+      setResultado({ estado: 'listo', inscripcion, error: null })
+    } catch (error) {
+      manejarError(error)
+    }
+  }, [manejarError])
 
   if (resultado.estado === 'cargando') return <Cargando texto="Cargando tu inscripción…" />
   if (resultado.estado === 'error') return <ErrorCarga mensaje={resultado.error.message} />
 
   const { inscripcion } = resultado
-  const { equipo, categoria, responsable, dt, jugadores, pendientes } = inscripcion
+  const { equipo, categoria, responsable, dt, pendientes } = inscripcion
+  const editable = EDITABLES.includes(inscripcion.estado)
 
   return (
     <>
-      <PasosInscripcion actual={inscripcion.estado === 'borrador' ? 2 : 4} />
+      <PasosInscripcion actual={editable ? (inscripcion.jugadores.length < categoria.minJugadores ? 2 : 3) : 4} />
 
       <div className="ficha-encabezado">
         <div>
@@ -136,7 +156,31 @@ function DetalleInscripcion({ sesion, onSalir }) {
         <EstadoInscripcion estado={inscripcion.estado} />
       </div>
 
+      {resultado.error && (
+        <div className="aviso aviso--peligro" role="alert">
+          <p>{resultado.error.message}</p>
+        </div>
+      )}
+      {!editable && (
+        <div className="aviso aviso--info" role="status">
+          <p>Tu inscripción ya fue enviada: puedes consultarla, pero ya no editarla.</p>
+        </div>
+      )}
+
       <div className="ficha">
+        {pendientes.length > 0 && editable && (
+          <section className="ficha__bloque ficha__bloque--pendientes" aria-labelledby="titulo-pendientes">
+            <h2 id="titulo-pendientes">Lo que falta para enviarla</h2>
+            <ul className="lista-pendientes">
+              {pendientes.map((p) => (
+                <li key={`${p.codigo}-${p.jugadorId ?? ''}`}>{p.mensaje}</li>
+              ))}
+            </ul>
+          </section>
+        )}
+
+        <SeccionJugadores inscripcion={inscripcion} editable={editable} onCambio={recargar} />
+
         <section className="ficha__bloque" aria-labelledby="titulo-adultos">
           <h2 id="titulo-adultos">Responsable y DT</h2>
           <dl className="ficha__datos">
@@ -157,26 +201,20 @@ function DetalleInscripcion({ sesion, onSalir }) {
               <dd>{formatearPrecio(categoria.precioCentavos, categoria.moneda)}</dd>
             </div>
           </dl>
+          <ul className="documentos" aria-label="Documento del director técnico">
+            <FilaDocumento
+              tipo={DOCUMENTO_DT.tipo}
+              nombre={DOCUMENTO_DT.nombre}
+              de={dt.nombreCompleto}
+              documento={dt.identificacion}
+              editable={editable}
+              onSubir={async (archivo) => {
+                await subirIdentificacionDt(archivo)
+                await recargar()
+              }}
+            />
+          </ul>
         </section>
-
-        <section className="ficha__bloque" aria-labelledby="titulo-jugadores">
-          <h2 id="titulo-jugadores">Jugadores</h2>
-          <p>
-            {jugadores.length} registrados · se necesitan de {categoria.minJugadores} a {categoria.maxJugadores}.
-          </p>
-          <p className="campo__ayuda">El registro de jugadores y la subida de documentos se habilitan en el siguiente paso.</p>
-        </section>
-
-        {pendientes.length > 0 && (
-          <section className="ficha__bloque" aria-labelledby="titulo-pendientes">
-            <h2 id="titulo-pendientes">Lo que falta para enviarla</h2>
-            <ul className="lista-pendientes">
-              {pendientes.map((p) => (
-                <li key={`${p.codigo}-${p.jugadorId ?? ''}`}>{p.mensaje}</li>
-              ))}
-            </ul>
-          </section>
-        )}
       </div>
 
       <div className="formulario__acciones">

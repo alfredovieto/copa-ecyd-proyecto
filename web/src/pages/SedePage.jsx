@@ -34,9 +34,14 @@ export default function SedePage() {
           <div className="sede__tarjeta sede__tarjeta--marca">
             <h2>Cómo llegar</h2>
             <p>{SEDE.indicaciones}</p>
-            <a className="btn btn-accent" href={SEDE.mapa} target="_blank" rel="noopener noreferrer">
+            <a
+              className="btn btn-accent"
+              href={SEDE.mapa}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="Abrir en Google Maps (se abre en una pestaña nueva)"
+            >
               Abrir en Google Maps
-              <span className="sr-only"> (se abre en una pestaña nueva)</span>
             </a>
           </div>
         </div>
