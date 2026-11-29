@@ -112,6 +112,8 @@ Cada regla tiene un ID estable. El código y las pruebas lo citan.
 | BR-PLAYER-05 | Un jugador está **completo** con sus campos y 4 documentos cargados; queda **aprobado** cuando los 4 están aprobados |
 | BR-PLAYER-07 | La condición de menor de edad se calcula con la fecha de nacimiento; no se guarda |
 | BR-PLAYER-09 | Obligatorios: nombres, apellidos, fecha de nacimiento, CURP, nombre y teléfono del tutor. Número de camiseta opcional |
+| BR-PLAYER-10 | La fecha codificada en la CURP (posiciones 5–10, AAMMDD) debe coincidir con la fecha de nacimiento → `422` |
+| BR-PLAYER-11 | No se pueden agregar más jugadores que el `maxJugadores` de la categoría → `422` (el mínimo se valida al enviar) |
 
 ### 4.4 Documentos
 
