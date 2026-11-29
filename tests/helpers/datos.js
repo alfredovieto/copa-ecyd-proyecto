@@ -3,6 +3,7 @@
  */
 const bcrypt = require('bcryptjs')
 const db = require('../../src/config/db')
+const { generarCodigoAcceso, hashCodigoAcceso } = require('../../src/utils/codigoAcceso')
 
 const PASSWORD_PRUEBA = 'ClaveDePrueba123'
 
@@ -58,4 +59,66 @@ const cuerpoInscripcion = (categoriaId, cambios = {}) => ({
   ...(cambios.dt ? { dt: cambios.dt } : {}),
 })
 
-module.exports = { PASSWORD_PRUEBA, limpiar, crearUsuario, crearEdicion, crearCategoria, cuerpoInscripcion }
+let consecutivoCurp = 0
+
+/**
+ * Inscripción armada directo en la base (rápido): equipo, responsable = DT, jugadores y documentos.
+ * Por defecto queda completa para enviarse: 2 jugadores con sus 4 documentos e identificación del DT.
+ */
+const crearInscripcionCompleta = async ({
+  edicionId, categoriaId, nombre = 'Equipo Completo', jugadores = 2, documentos = true, identificacionDt = true,
+  estado = 'borrador',
+}) => {
+  const equipo = await db.consultarUno(
+    `INSERT INTO equipos (edicion_id, categoria_id, nombre, institucion, ciudad) VALUES ($1, $2, $3, 'Colegio', 'Mérida') RETURNING id`,
+    [edicionId, categoriaId, nombre],
+  )
+  const adulto = await db.consultarUno(
+    `INSERT INTO adultos (edicion_id, nombre_completo, email, telefono) VALUES ($1, 'Responsable', $2, '9990000000') RETURNING id`,
+    [edicionId, `resp.${equipo.id}@prueba.local`],
+  )
+  await db.consultar(
+    `INSERT INTO miembros_equipo (equipo_id, adulto_id, rol) VALUES ($1, $2, 'responsable'), ($1, $2, 'dt')`,
+    [equipo.id, adulto.id],
+  )
+  const codigo = generarCodigoAcceso()
+  const insc = await db.consultarUno(
+    `INSERT INTO inscripciones (edicion_id, equipo_id, estado, codigo_acceso_hash) VALUES ($1, $2, $3, $4) RETURNING id`,
+    [edicionId, equipo.id, estado, hashCodigoAcceso(codigo)],
+  )
+
+  const jugadorIds = []
+  for (let i = 0; i < jugadores; i++) {
+    consecutivoCurp += 1
+    const letra = (k) => String.fromCharCode(65 + (k % 26))
+    const curp = `PRUE150610HYNXX${letra(consecutivoCurp)}${letra(Math.floor(consecutivoCurp / 26))}${consecutivoCurp % 10}`
+    const j = await db.consultarUno(
+      `INSERT INTO jugadores (equipo_id, edicion_id, nombres, apellidos, fecha_nacimiento, curp, nombre_tutor, telefono_tutor)
+       VALUES ($1, $2, $3, 'Prueba', '2015-06-10', $4, 'Tutor', '9990000000') RETURNING id`,
+      [equipo.id, edicionId, `Jugador ${i + 1}`, curp],
+    )
+    jugadorIds.push(j.id)
+    if (documentos) {
+      for (const tipo of ['acta_nacimiento', 'curp', 'foto', 'responsiva']) {
+        await db.consultar(
+          `INSERT INTO documentos (edicion_id, jugador_id, tipo, ruta_storage, mime_type, tamano_bytes)
+           VALUES ($1, $2, $3, $4, 'image/png', 100)`,
+          [edicionId, j.id, tipo, `prueba/${j.id}/${tipo}.png`],
+        )
+      }
+    }
+  }
+  if (identificacionDt) {
+    await db.consultar(
+      `INSERT INTO documentos (edicion_id, adulto_id, tipo, ruta_storage, mime_type, tamano_bytes)
+       VALUES ($1, $2, 'identificacion_oficial', $3, 'application/pdf', 100)`,
+      [edicionId, adulto.id, `prueba/${adulto.id}/ine.pdf`],
+    )
+  }
+
+  return { id: insc.id, codigo, equipoId: equipo.id, adultoId: adulto.id, jugadorIds }
+}
+
+module.exports = {
+  PASSWORD_PRUEBA, limpiar, crearUsuario, crearEdicion, crearCategoria, cuerpoInscripcion, crearInscripcionCompleta,
+}
