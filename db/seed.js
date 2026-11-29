@@ -50,7 +50,7 @@ const sembrar = async ({ reset = false, silencioso = false } = {}) => {
 
     const categorias = {}
     for (const [codigo, nombre, rama, desde, hasta, min, max, precio] of [
-      ['SUB12V', 'Sub-12 Varonil', 'varonil', 2015, 2016, 5, 12, 150000],
+      ['SUB12V', 'Sub-12 Varonil', 'varonil', 2015, 2016, 2, 12, 150000], // mínimo 2: demo corto en Postman
       ['SUB15V', 'Sub-15 Varonil', 'varonil', 2012, 2014, 5, 14, 180000],
       ['SUB15F', 'Sub-15 Femenil', 'femenil', 2012, 2014, 5, 14, 180000],
     ]) {

@@ -1,0 +1,2447 @@
+{
+  "info": {
+    "_postman_id": "1d5759ce-276e-5d9d-8eb0-0371860533a9",
+    "name": "Copa ECYD — API de inscripciones",
+    "description": "Guion del demo del backend: inscripción completa de un equipo, revisión en el panel y aprobación, con los casos de error de cada regla de negocio. Correr en orden con el Runner.\n\nRequisitos: seed cargado (`npm run db:seed -- --reset`), variable de entorno `passwordDemo` con la contraseña de los usuarios demo y el *working directory* de Postman apuntando a la raíz del repositorio (para los archivos de `postman/archivos`).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "00 · Sistema",
+      "description": "Comprobación de que la API y la base de datos responden, y catálogo de la edición abierta.",
+      "item": [
+        {
+          "name": "Health check",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/health",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "health"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Base de datos ok', () => pm.expect(pm.response.json().baseDeDatos).to.eql('ok'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Edición activa y categorías",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/ediciones/activa",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "ediciones",
+                "activa"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "",
+                  "const edicion = pm.response.json().edicion;",
+                  "const categoria = edicion.categorias.find((c) => c.codigo === 'SUB12V') || edicion.categorias[0];",
+                  "pm.test('Hay categorías', () => pm.expect(edicion.categorias.length).to.be.above(0));",
+                  "pm.collectionVariables.set('categoriaId', categoria.id);",
+                  "pm.collectionVariables.set('anioNacimiento', String(categoria.anioNacimientoDesde));",
+                  "pm.collectionVariables.set('anioFueraDeCategoria', String(categoria.anioNacimientoDesde - 3));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "01 · Inscripción (responsable)",
+      "description": "El responsable crea la inscripción y recibe su código de acceso (BR-ACC-02).",
+      "item": [
+        {
+          "name": "Crear inscripción",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/inscripciones",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "inscripciones"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"equipo\": {\n    \"nombre\": \"{{equipoNombre}}\",\n    \"institucion\": \"Colegio Demo\",\n    \"ciudad\": \"Mérida\",\n    \"categoriaId\": \"{{categoriaId}}\"\n  },\n  \"responsable\": {\n    \"nombreCompleto\": \"Responsable Demo\",\n    \"email\": \"responsable.demo@demo.local\",\n    \"telefono\": \"999 123 4567\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('equipoNombre', `Equipo Demo ${Date.now().toString().slice(-6)}`);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 201', () => pm.response.to.have.status(201));",
+                  "",
+                  "const r = pm.response.json();",
+                  "pm.test('Queda en borrador', () => pm.expect(r.inscripcion.estado).to.eql('borrador'));",
+                  "pm.test('Devuelve el código de acceso', () => pm.expect(r.codigoAcceso).to.be.a('string').with.lengthOf(43));",
+                  "pm.collectionVariables.set('inscripcionId', r.inscripcion.id);",
+                  "pm.collectionVariables.set('codigoAcceso', r.codigoAcceso);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Error: equipo duplicado (BR-TEAM-03)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/inscripciones",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "inscripciones"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"equipo\": {\n    \"nombre\": \"  {{equipoNombre}} \",\n    \"institucion\": \"Colegio Demo\",\n    \"ciudad\": \"Mérida\",\n    \"categoriaId\": \"{{categoriaId}}\"\n  },\n  \"responsable\": {\n    \"nombreCompleto\": \"Otra Persona\",\n    \"email\": \"otra@demo.local\",\n    \"telefono\": \"9991112233\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 409', () => pm.response.to.have.status(409));",
+                  "pm.test('Error EQUIPO_DUPLICADO', () => pm.expect(pm.response.json().error.codigo).to.eql('EQUIPO_DUPLICADO'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Error: datos inválidos (400)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/inscripciones",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "inscripciones"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"equipo\": {\n    \"nombre\": \"\",\n    \"ciudad\": \"Mérida\",\n    \"categoriaId\": \"no-es-uuid\"\n  },\n  \"responsable\": {\n    \"nombreCompleto\": \"X\",\n    \"email\": \"correo-malo\",\n    \"telefono\": \"123\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Error VALIDACION', () => pm.expect(pm.response.json().error.codigo).to.eql('VALIDACION'));",
+                  "pm.test('Lista los campos inválidos', () => pm.expect(pm.response.json().error.detalles.length).to.be.above(3));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Error: consultar sin código (401)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/inscripciones/{{inscripcionId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "inscripciones",
+                "{{inscripcionId}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 401', () => pm.response.to.have.status(401));",
+                  "pm.test('Error CODIGO_REQUERIDO', () => pm.expect(pm.response.json().error.codigo).to.eql('CODIGO_REQUERIDO'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Error: código incorrecto (403)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Codigo-Acceso",
+                "value": "codigo-inventado"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/inscripciones/{{inscripcionId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "inscripciones",
+                "{{inscripcionId}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 403', () => pm.response.to.have.status(403));",
+                  "pm.test('Error ACCESO_DENEGADO', () => pm.expect(pm.response.json().error.codigo).to.eql('ACCESO_DENEGADO'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Consultar mi inscripción",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Codigo-Acceso",
+                "value": "{{codigoAcceso}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/inscripciones/{{inscripcionId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "inscripciones",
+                "{{inscripcionId}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "",
+                  "pm.test('Muestra lo que falta para enviarse', () => pm.expect(pm.response.json().inscripcion.pendientes.length).to.be.above(0));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "02 · Jugadores",
+      "description": "Alta de jugadores con reglas de edad y CURP (BR-PLAYER-02, 03 y 10).",
+      "item": [
+        {
+          "name": "Agregar jugador 1",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Codigo-Acceso",
+                "value": "{{codigoAcceso}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/inscripciones/{{inscripcionId}}/jugadores",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "inscripciones",
+                "{{inscripcionId}}",
+                "jugadores"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombres\": \"Jugador Uno\",\n  \"apellidos\": \"Demo Postman\",\n  \"fechaNacimiento\": \"{{fechaNacimiento}}\",\n  \"curp\": \"{{curp}}\",\n  \"nombreTutor\": \"Tutor Demo\",\n  \"telefonoTutor\": \"999 000 1122\",\n  \"numeroCamiseta\": 7\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Datos ficticios: CURP inventada con formato válido y fecha coherente",
+                  "const anio = pm.collectionVariables.get('anioNacimiento') || '2015';",
+                  "const fecha = `${anio}-0${Math.floor(Math.random() * 9) + 1}-1${Math.floor(Math.random() * 9)}`;",
+                  "const letras = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';",
+                  "const al = () => letras[Math.floor(Math.random() * 26)];",
+                  "const curp = `DEMO${fecha.slice(2, 4)}${fecha.slice(5, 7)}${fecha.slice(8, 10)}H${al()}${al()}${al()}${al()}${al()}0${Math.floor(Math.random() * 10)}`;",
+                  "pm.variables.set('fechaNacimiento', fecha);",
+                  "pm.variables.set('curp', curp);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 201', () => pm.response.to.have.status(201));",
+                  "",
+                  "pm.collectionVariables.set('jugadorId1', pm.response.json().jugador.id);",
+                  "pm.collectionVariables.set('curpJugador1', pm.response.json().jugador.curp);",
+                  "pm.test('Queda pendiente', () => pm.expect(pm.response.json().jugador.estado).to.eql('pendiente'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Agregar jugador 2",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Codigo-Acceso",
+                "value": "{{codigoAcceso}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/inscripciones/{{inscripcionId}}/jugadores",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "inscripciones",
+                "{{inscripcionId}}",
+                "jugadores"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombres\": \"Jugador Dos\",\n  \"apellidos\": \"Demo Postman\",\n  \"fechaNacimiento\": \"{{fechaNacimiento}}\",\n  \"curp\": \"{{curp}}\",\n  \"nombreTutor\": \"Tutor Demo\",\n  \"telefonoTutor\": \"999 000 1122\",\n  \"numeroCamiseta\": 10\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Datos ficticios: CURP inventada con formato válido y fecha coherente",
+                  "const anio = pm.collectionVariables.get('anioNacimiento') || '2015';",
+                  "const fecha = `${anio}-0${Math.floor(Math.random() * 9) + 1}-1${Math.floor(Math.random() * 9)}`;",
+                  "const letras = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';",
+                  "const al = () => letras[Math.floor(Math.random() * 26)];",
+                  "const curp = `DEMO${fecha.slice(2, 4)}${fecha.slice(5, 7)}${fecha.slice(8, 10)}H${al()}${al()}${al()}${al()}${al()}0${Math.floor(Math.random() * 10)}`;",
+                  "pm.variables.set('fechaNacimiento', fecha);",
+                  "pm.variables.set('curp', curp);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 201', () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set('jugadorId2', pm.response.json().jugador.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Error: edad fuera de categoría (BR-PLAYER-02)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Codigo-Acceso",
+                "value": "{{codigoAcceso}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/inscripciones/{{inscripcionId}}/jugadores",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "inscripciones",
+                "{{inscripcionId}}",
+                "jugadores"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombres\": \"Jugador Mayor\",\n  \"apellidos\": \"Demo Postman\",\n  \"fechaNacimiento\": \"{{fechaNacimiento}}\",\n  \"curp\": \"{{curp}}\",\n  \"nombreTutor\": \"Tutor Demo\",\n  \"telefonoTutor\": \"999 000 1122\",\n  \"numeroCamiseta\": 7\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Datos ficticios: CURP inventada con formato válido y fecha coherente",
+                  "const anio = pm.collectionVariables.get('anioFueraDeCategoria') || '2010';",
+                  "const fecha = `${anio}-0${Math.floor(Math.random() * 9) + 1}-1${Math.floor(Math.random() * 9)}`;",
+                  "const letras = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';",
+                  "const al = () => letras[Math.floor(Math.random() * 26)];",
+                  "const curp = `DEMO${fecha.slice(2, 4)}${fecha.slice(5, 7)}${fecha.slice(8, 10)}H${al()}${al()}${al()}${al()}${al()}0${Math.floor(Math.random() * 10)}`;",
+                  "pm.variables.set('fechaNacimiento', fecha);",
+                  "pm.variables.set('curp', curp);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 422', () => pm.response.to.have.status(422));",
+                  "pm.test('Error EDAD_FUERA_DE_CATEGORIA', () => pm.expect(pm.response.json().error.codigo).to.eql('EDAD_FUERA_DE_CATEGORIA'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Error: CURP que no coincide con la fecha (BR-PLAYER-10)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Codigo-Acceso",
+                "value": "{{codigoAcceso}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/inscripciones/{{inscripcionId}}/jugadores",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "inscripciones",
+                "{{inscripcionId}}",
+                "jugadores"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombres\": \"Jugador Fecha\",\n  \"apellidos\": \"Demo Postman\",\n  \"fechaNacimiento\": \"{{fechaNacimiento}}\",\n  \"curp\": \"{{curp}}\",\n  \"nombreTutor\": \"Tutor Demo\",\n  \"telefonoTutor\": \"999 000 1122\",\n  \"numeroCamiseta\": 7\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Datos ficticios: CURP inventada con formato válido y fecha coherente",
+                  "const anio = pm.collectionVariables.get('anioNacimiento') || '2015';",
+                  "const fecha = `${anio}-0${Math.floor(Math.random() * 9) + 1}-1${Math.floor(Math.random() * 9)}`;",
+                  "const letras = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';",
+                  "const al = () => letras[Math.floor(Math.random() * 26)];",
+                  "const curp = `DEMO${fecha.slice(2, 4)}${fecha.slice(5, 7)}${fecha.slice(8, 10)}H${al()}${al()}${al()}${al()}${al()}0${Math.floor(Math.random() * 10)}`;",
+                  "pm.variables.set('fechaNacimiento', fecha);",
+                  "pm.variables.set('curp', curp);",
+                  "",
+                  "pm.variables.set('fechaNacimiento', `${anio}-12-31`);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 422', () => pm.response.to.have.status(422));",
+                  "pm.test('Error CURP_NO_COINCIDE', () => pm.expect(pm.response.json().error.codigo).to.eql('CURP_NO_COINCIDE'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Error: CURP repetida en la edición (BR-PLAYER-03)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Codigo-Acceso",
+                "value": "{{codigoAcceso}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/inscripciones/{{inscripcionId}}/jugadores",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "inscripciones",
+                "{{inscripcionId}}",
+                "jugadores"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombres\": \"Jugador Repetido\",\n  \"apellidos\": \"Demo Postman\",\n  \"fechaNacimiento\": \"{{fechaNacimiento}}\",\n  \"curp\": \"{{curp}}\",\n  \"nombreTutor\": \"Tutor Demo\",\n  \"telefonoTutor\": \"999 000 1122\",\n  \"numeroCamiseta\": 7\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const curp = pm.collectionVariables.get('curpJugador1');",
+                  "pm.variables.set('curp', curp);",
+                  "pm.variables.set('fechaNacimiento', `20${curp.slice(4, 6)}-${curp.slice(6, 8)}-${curp.slice(8, 10)}`);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 409', () => pm.response.to.have.status(409));",
+                  "pm.test('Error CURP_DUPLICADA', () => pm.expect(pm.response.json().error.codigo).to.eql('CURP_DUPLICADA'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Error: enviar incompleta (§5.1)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Codigo-Acceso",
+                "value": "{{codigoAcceso}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/inscripciones/{{inscripcionId}}/enviar",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "inscripciones",
+                "{{inscripcionId}}",
+                "enviar"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"aceptaReglamento\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 422', () => pm.response.to.have.status(422));",
+                  "pm.test('Error INSCRIPCION_INCOMPLETA', () => pm.expect(pm.response.json().error.codigo).to.eql('INSCRIPCION_INCOMPLETA'));",
+                  "pm.test('Explica qué falta', () => pm.expect(pm.response.json().error.detalles.map((d) => d.codigo)).to.include('DOCUMENTOS_JUGADOR_FALTANTES'));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "03 · Documentos",
+      "description": "Carga de documentos a Storage privado; el tipo se valida por contenido (BR-DOC-02).",
+      "item": [
+        {
+          "name": "Jugador 1: acta_nacimiento",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Codigo-Acceso",
+                "value": "{{codigoAcceso}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/inscripciones/{{inscripcionId}}/jugadores/{{jugadorId1}}/documentos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "inscripciones",
+                "{{inscripcionId}}",
+                "jugadores",
+                "{{jugadorId1}}",
+                "documentos"
+              ]
+            },
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "tipo",
+                  "value": "acta_nacimiento",
+                  "type": "text"
+                },
+                {
+                  "key": "archivo",
+                  "type": "file",
+                  "src": "postman/archivos/documento-demo.pdf"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 201', () => pm.response.to.have.status(201));",
+                  "pm.test('Documento acta_nacimiento pendiente', () => pm.expect(pm.response.json().documento.estado).to.eql('pendiente'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Jugador 1: curp",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Codigo-Acceso",
+                "value": "{{codigoAcceso}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/inscripciones/{{inscripcionId}}/jugadores/{{jugadorId1}}/documentos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "inscripciones",
+                "{{inscripcionId}}",
+                "jugadores",
+                "{{jugadorId1}}",
+                "documentos"
+              ]
+            },
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "tipo",
+                  "value": "curp",
+                  "type": "text"
+                },
+                {
+                  "key": "archivo",
+                  "type": "file",
+                  "src": "postman/archivos/documento-demo.pdf"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 201', () => pm.response.to.have.status(201));",
+                  "pm.test('Documento curp pendiente', () => pm.expect(pm.response.json().documento.estado).to.eql('pendiente'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Jugador 1: foto",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Codigo-Acceso",
+                "value": "{{codigoAcceso}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/inscripciones/{{inscripcionId}}/jugadores/{{jugadorId1}}/documentos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "inscripciones",
+                "{{inscripcionId}}",
+                "jugadores",
+                "{{jugadorId1}}",
+                "documentos"
+              ]
+            },
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "tipo",
+                  "value": "foto",
+                  "type": "text"
+                },
+                {
+                  "key": "archivo",
+                  "type": "file",
+                  "src": "postman/archivos/foto-demo.png"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 201', () => pm.response.to.have.status(201));",
+                  "pm.test('Documento foto pendiente', () => pm.expect(pm.response.json().documento.estado).to.eql('pendiente'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Jugador 1: responsiva",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Codigo-Acceso",
+                "value": "{{codigoAcceso}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/inscripciones/{{inscripcionId}}/jugadores/{{jugadorId1}}/documentos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "inscripciones",
+                "{{inscripcionId}}",
+                "jugadores",
+                "{{jugadorId1}}",
+                "documentos"
+              ]
+            },
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "tipo",
+                  "value": "responsiva",
+                  "type": "text"
+                },
+                {
+                  "key": "archivo",
+                  "type": "file",
+                  "src": "postman/archivos/documento-demo.pdf"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 201', () => pm.response.to.have.status(201));",
+                  "pm.test('Documento responsiva pendiente', () => pm.expect(pm.response.json().documento.estado).to.eql('pendiente'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Jugador 2: acta_nacimiento",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Codigo-Acceso",
+                "value": "{{codigoAcceso}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/inscripciones/{{inscripcionId}}/jugadores/{{jugadorId2}}/documentos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "inscripciones",
+                "{{inscripcionId}}",
+                "jugadores",
+                "{{jugadorId2}}",
+                "documentos"
+              ]
+            },
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "tipo",
+                  "value": "acta_nacimiento",
+                  "type": "text"
+                },
+                {
+                  "key": "archivo",
+                  "type": "file",
+                  "src": "postman/archivos/documento-demo.pdf"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 201', () => pm.response.to.have.status(201));",
+                  "pm.test('Documento acta_nacimiento pendiente', () => pm.expect(pm.response.json().documento.estado).to.eql('pendiente'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Jugador 2: curp",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Codigo-Acceso",
+                "value": "{{codigoAcceso}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/inscripciones/{{inscripcionId}}/jugadores/{{jugadorId2}}/documentos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "inscripciones",
+                "{{inscripcionId}}",
+                "jugadores",
+                "{{jugadorId2}}",
+                "documentos"
+              ]
+            },
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "tipo",
+                  "value": "curp",
+                  "type": "text"
+                },
+                {
+                  "key": "archivo",
+                  "type": "file",
+                  "src": "postman/archivos/documento-demo.pdf"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 201', () => pm.response.to.have.status(201));",
+                  "pm.test('Documento curp pendiente', () => pm.expect(pm.response.json().documento.estado).to.eql('pendiente'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Jugador 2: foto",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Codigo-Acceso",
+                "value": "{{codigoAcceso}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/inscripciones/{{inscripcionId}}/jugadores/{{jugadorId2}}/documentos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "inscripciones",
+                "{{inscripcionId}}",
+                "jugadores",
+                "{{jugadorId2}}",
+                "documentos"
+              ]
+            },
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "tipo",
+                  "value": "foto",
+                  "type": "text"
+                },
+                {
+                  "key": "archivo",
+                  "type": "file",
+                  "src": "postman/archivos/foto-demo.png"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 201', () => pm.response.to.have.status(201));",
+                  "pm.test('Documento foto pendiente', () => pm.expect(pm.response.json().documento.estado).to.eql('pendiente'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Jugador 2: responsiva",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Codigo-Acceso",
+                "value": "{{codigoAcceso}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/inscripciones/{{inscripcionId}}/jugadores/{{jugadorId2}}/documentos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "inscripciones",
+                "{{inscripcionId}}",
+                "jugadores",
+                "{{jugadorId2}}",
+                "documentos"
+              ]
+            },
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "tipo",
+                  "value": "responsiva",
+                  "type": "text"
+                },
+                {
+                  "key": "archivo",
+                  "type": "file",
+                  "src": "postman/archivos/documento-demo.pdf"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 201', () => pm.response.to.have.status(201));",
+                  "pm.test('Documento responsiva pendiente', () => pm.expect(pm.response.json().documento.estado).to.eql('pendiente'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Identificación oficial del DT",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Codigo-Acceso",
+                "value": "{{codigoAcceso}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/inscripciones/{{inscripcionId}}/dt/documentos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "inscripciones",
+                "{{inscripcionId}}",
+                "dt",
+                "documentos"
+              ]
+            },
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "archivo",
+                  "type": "file",
+                  "src": "postman/archivos/documento-demo.pdf"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 201', () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Error: texto disfrazado de PDF (BR-DOC-02)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Codigo-Acceso",
+                "value": "{{codigoAcceso}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/inscripciones/{{inscripcionId}}/jugadores/{{jugadorId1}}/documentos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "inscripciones",
+                "{{inscripcionId}}",
+                "jugadores",
+                "{{jugadorId1}}",
+                "documentos"
+              ]
+            },
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "tipo",
+                  "value": "responsiva",
+                  "type": "text"
+                },
+                {
+                  "key": "archivo",
+                  "type": "file",
+                  "src": "postman/archivos/no-es-pdf.pdf"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 422', () => pm.response.to.have.status(422));",
+                  "pm.test('Error TIPO_ARCHIVO_INVALIDO', () => pm.expect(pm.response.json().error.codigo).to.eql('TIPO_ARCHIVO_INVALIDO'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Error: la foto no puede ser PDF",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Codigo-Acceso",
+                "value": "{{codigoAcceso}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/inscripciones/{{inscripcionId}}/jugadores/{{jugadorId1}}/documentos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "inscripciones",
+                "{{inscripcionId}}",
+                "jugadores",
+                "{{jugadorId1}}",
+                "documentos"
+              ]
+            },
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "tipo",
+                  "value": "foto",
+                  "type": "text"
+                },
+                {
+                  "key": "archivo",
+                  "type": "file",
+                  "src": "postman/archivos/documento-demo.pdf"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 422', () => pm.response.to.have.status(422));",
+                  "pm.test('Error FOTO_DEBE_SER_IMAGEN', () => pm.expect(pm.response.json().error.codigo).to.eql('FOTO_DEBE_SER_IMAGEN'));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "04 · Envío y pago",
+      "description": "El responsable envía la inscripción y paga (simulado). Pagar no aprueba (BR-PAY-03).",
+      "item": [
+        {
+          "name": "Error: pagar antes de enviar (BR-PAY-09)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Codigo-Acceso",
+                "value": "{{codigoAcceso}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/inscripciones/{{inscripcionId}}/pago/simular",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "inscripciones",
+                "{{inscripcionId}}",
+                "pago",
+                "simular"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 409', () => pm.response.to.have.status(409));",
+                  "pm.test('Error PAGO_NO_DISPONIBLE', () => pm.expect(pm.response.json().error.codigo).to.eql('PAGO_NO_DISPONIBLE'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Error: enviar sin aceptar el reglamento",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Codigo-Acceso",
+                "value": "{{codigoAcceso}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/inscripciones/{{inscripcionId}}/enviar",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "inscripciones",
+                "{{inscripcionId}}",
+                "enviar"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"aceptaReglamento\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Error VALIDACION', () => pm.expect(pm.response.json().error.codigo).to.eql('VALIDACION'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Enviar inscripción",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Codigo-Acceso",
+                "value": "{{codigoAcceso}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/inscripciones/{{inscripcionId}}/enviar",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "inscripciones",
+                "{{inscripcionId}}",
+                "enviar"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"aceptaReglamento\": true,\n  \"versionReglamento\": \"reglamento-2027-v1\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "",
+                  "const i = pm.response.json().inscripcion;",
+                  "pm.test('Queda enviada', () => pm.expect(i.estado).to.eql('enviada'));",
+                  "pm.test('Sin pendientes', () => pm.expect(i.pendientes).to.eql([]));",
+                  "pm.test('Se creó el pago pendiente', () => pm.expect(i.pago.estado).to.eql('pendiente'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Error: editar después de enviar (BR-ACC-07)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Codigo-Acceso",
+                "value": "{{codigoAcceso}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/inscripciones/{{inscripcionId}}/jugadores",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "inscripciones",
+                "{{inscripcionId}}",
+                "jugadores"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombres\": \"Jugador Tarde\",\n  \"apellidos\": \"Demo Postman\",\n  \"fechaNacimiento\": \"{{fechaNacimiento}}\",\n  \"curp\": \"{{curp}}\",\n  \"nombreTutor\": \"Tutor Demo\",\n  \"telefonoTutor\": \"999 000 1122\",\n  \"numeroCamiseta\": 7\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Datos ficticios: CURP inventada con formato válido y fecha coherente",
+                  "const anio = pm.collectionVariables.get('anioNacimiento') || '2015';",
+                  "const fecha = `${anio}-0${Math.floor(Math.random() * 9) + 1}-1${Math.floor(Math.random() * 9)}`;",
+                  "const letras = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';",
+                  "const al = () => letras[Math.floor(Math.random() * 26)];",
+                  "const curp = `DEMO${fecha.slice(2, 4)}${fecha.slice(5, 7)}${fecha.slice(8, 10)}H${al()}${al()}${al()}${al()}${al()}0${Math.floor(Math.random() * 10)}`;",
+                  "pm.variables.set('fechaNacimiento', fecha);",
+                  "pm.variables.set('curp', curp);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 409', () => pm.response.to.have.status(409));",
+                  "pm.test('Error INSCRIPCION_NO_EDITABLE', () => pm.expect(pm.response.json().error.codigo).to.eql('INSCRIPCION_NO_EDITABLE'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Pagar (simulado)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Codigo-Acceso",
+                "value": "{{codigoAcceso}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/inscripciones/{{inscripcionId}}/pago/simular",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "inscripciones",
+                "{{inscripcionId}}",
+                "pago",
+                "simular"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Pagado', () => pm.expect(pm.response.json().pago.estado).to.eql('pagado'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Pagar otra vez: idempotente (BR-PAY-04)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Codigo-Acceso",
+                "value": "{{codigoAcceso}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/inscripciones/{{inscripcionId}}/pago/simular",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "inscripciones",
+                "{{inscripcionId}}",
+                "pago",
+                "simular"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('No cobra dos veces', () => pm.expect(pm.response.json().mensaje).to.eql('El pago ya estaba registrado'));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "05 · Panel: autenticación",
+      "description": "Login con JWT y autorización por rol.",
+      "item": [
+        {
+          "name": "Error: panel sin sesión (401)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/admin/inscripciones",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "inscripciones"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 401', () => pm.response.to.have.status(401));",
+                  "pm.test('Error TOKEN_REQUERIDO', () => pm.expect(pm.response.json().error.codigo).to.eql('TOKEN_REQUERIDO'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Error: contraseña incorrecta (401)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"registro@demo.local\",\n  \"password\": \"no-es-la-contraseña\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 401', () => pm.response.to.have.status(401));",
+                  "pm.test('Error CREDENCIALES_INVALIDAS', () => pm.expect(pm.response.json().error.codigo).to.eql('CREDENCIALES_INVALIDAS'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Login registro",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"registro@demo.local\",\n  \"password\": \"{{passwordDemo}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set('tokenRegistro', pm.response.json().token);",
+                  "pm.test('Rol registro', () => pm.expect(pm.response.json().usuario.rol).to.eql('registro'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Login coordinacion",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"coordinacion@demo.local\",\n  \"password\": \"{{passwordDemo}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set('tokenCoordinacion', pm.response.json().token);",
+                  "pm.test('Rol coordinacion', () => pm.expect(pm.response.json().usuario.rol).to.eql('coordinacion'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Usuario actual",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenRegistro}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/yo",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "yo"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "06 · Panel: revisión y aprobación",
+      "description": "Registro revisa documentos y mueve la inscripción por la máquina de estados (PROYECTO.md §5).",
+      "item": [
+        {
+          "name": "Listado de inscripciones enviadas",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenRegistro}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/inscripciones?estado=enviada",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "inscripciones"
+              ],
+              "query": [
+                {
+                  "key": "estado",
+                  "value": "enviada"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "",
+                  "pm.test('Aparece la inscripción del demo', () => pm.expect(pm.response.json().inscripciones.map((i) => i.id)).to.include(pm.collectionVariables.get('inscripcionId')));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Error: Coordinación no puede cambiar estados (403)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenCoordinacion}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/inscripciones/{{inscripcionId}}/transicion",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "inscripciones",
+                "{{inscripcionId}}",
+                "transicion"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"a\": \"en_revision\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 403', () => pm.response.to.have.status(403));",
+                  "pm.test('Error SIN_PERMISO', () => pm.expect(pm.response.json().error.codigo).to.eql('SIN_PERMISO'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Tomar en revisión",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenRegistro}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/inscripciones/{{inscripcionId}}/transicion",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "inscripciones",
+                "{{inscripcionId}}",
+                "transicion"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"a\": \"en_revision\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('En revisión', () => pm.expect(pm.response.json().inscripcion.estado).to.eql('en_revision'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Error: aprobar sin revisar documentos (§5.2)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenRegistro}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/inscripciones/{{inscripcionId}}/transicion",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "inscripciones",
+                "{{inscripcionId}}",
+                "transicion"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"a\": \"aprobada\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 422', () => pm.response.to.have.status(422));",
+                  "pm.test('Error NO_APROBABLE', () => pm.expect(pm.response.json().error.codigo).to.eql('NO_APROBABLE'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Detalle para el panel",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenRegistro}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/inscripciones/{{inscripcionId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "inscripciones",
+                "{{inscripcionId}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "",
+                  "const i = pm.response.json().inscripcion;",
+                  "const ids = i.jugadores.flatMap((j) => j.documentos.map((d) => d.id)).concat(i.dt.identificacion.id);",
+                  "pm.collectionVariables.set('documentoIds', JSON.stringify(ids));",
+                  "pm.collectionVariables.set('documentoId', ids[0]);",
+                  "pm.test('Trae historial y acciones disponibles', () => {",
+                  "  pm.expect(i.historial.length).to.be.above(0);",
+                  "  pm.expect(i.accionesDisponibles.map((a) => a.a)).to.include('aprobada');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Ver documento (URL firmada 5 min)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenRegistro}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/documentos/{{documentoId}}/url",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "documentos",
+                "{{documentoId}}",
+                "url"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Expira en 300 s', () => pm.expect(pm.response.json().expiraEnSegundos).to.eql(300));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Error: Coordinación no ve documentos (403)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenCoordinacion}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/documentos/{{documentoId}}/url",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "documentos",
+                "{{documentoId}}",
+                "url"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 403', () => pm.response.to.have.status(403));",
+                  "pm.test('Error SIN_PERMISO', () => pm.expect(pm.response.json().error.codigo).to.eql('SIN_PERMISO'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Error: rechazar sin motivo (400)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenRegistro}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/documentos/{{documentoId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "documentos",
+                "{{documentoId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"estado\": \"rechazado\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 400', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Aprobar un documento",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenRegistro}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/documentos/{{documentoId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "documentos",
+                "{{documentoId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"estado\": \"aprobado\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Aprobado', () => pm.expect(pm.response.json().documento.estado).to.eql('aprobado'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Aprobar los documentos restantes",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenRegistro}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/inscripciones/{{inscripcionId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "inscripciones",
+                "{{inscripcionId}}"
+              ]
+            },
+            "description": "Recorre los documentos pendientes y los aprueba uno por uno con PATCH (script previo)."
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const ids = JSON.parse(pm.collectionVariables.get('documentoIds')).slice(1);",
+                  "const base = pm.environment.get('baseUrl') || pm.collectionVariables.get('baseUrl');",
+                  "const token = pm.collectionVariables.get('tokenRegistro');",
+                  "// Uno por uno (en cadena): cada aprobación empieza cuando termina la anterior",
+                  "const aprobar = (i) => {",
+                  "  if (i >= ids.length) return;",
+                  "  pm.sendRequest({",
+                  "    url: `${base}/admin/documentos/${ids[i]}`,",
+                  "    method: 'PATCH',",
+                  "    header: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },",
+                  "    body: { mode: 'raw', raw: JSON.stringify({ estado: 'aprobado' }) },",
+                  "  }, (err, res) => {",
+                  "    if (err || res.code !== 200) console.error('No se aprobó', ids[i], err || res.code);",
+                  "    aprobar(i + 1);",
+                  "  });",
+                  "};",
+                  "aprobar(0);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "",
+                  "const i = pm.response.json().inscripcion;",
+                  "pm.test('Todos los jugadores quedaron aprobados', () => pm.expect(i.jugadores.every((j) => j.estado === 'aprobado')).to.be.true);",
+                  "pm.test('Identificación del DT aprobada', () => pm.expect(i.dt.identificacion.estado).to.eql('aprobado'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Aprobar inscripción",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenRegistro}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/inscripciones/{{inscripcionId}}/transicion",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "inscripciones",
+                "{{inscripcionId}}",
+                "transicion"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"a\": \"aprobada\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "",
+                  "const i = pm.response.json().inscripcion;",
+                  "pm.test('Aprobada', () => pm.expect(i.estado).to.eql('aprobada'));",
+                  "pm.test('Todos los jugadores aprobados', () => pm.expect(i.jugadores.every((j) => j.estado === 'aprobado')).to.be.true);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Error: transición inválida (409)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenRegistro}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/inscripciones/{{inscripcionId}}/transicion",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "inscripciones",
+                "{{inscripcionId}}",
+                "transicion"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"a\": \"enviada\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 409', () => pm.response.to.have.status(409));",
+                  "pm.test('Error TRANSICION_INVALIDA', () => pm.expect(pm.response.json().error.codigo).to.eql('TRANSICION_INVALIDA'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "El responsable ve su inscripción aprobada",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Codigo-Acceso",
+                "value": "{{codigoAcceso}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/inscripciones/{{inscripcionId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "inscripciones",
+                "{{inscripcionId}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Aprobada', () => pm.expect(pm.response.json().inscripcion.estado).to.eql('aprobada'));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "07 · Panel: dashboard",
+      "description": "Resumen de la edición: por estado, por categoría, documentos por revisar y pagos.",
+      "item": [
+        {
+          "name": "Dashboard",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenCoordinacion}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/dashboard",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "dashboard"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "",
+                  "const d = pm.response.json();",
+                  "pm.test('Cuenta la inscripción aprobada', () => pm.expect(d.porEstado.aprobada).to.be.above(0));",
+                  "pm.test('Trae desglose por categoría', () => pm.expect(d.porCategoria.length).to.be.above(0));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "categoriaId",
+      "value": ""
+    },
+    {
+      "key": "anioNacimiento",
+      "value": ""
+    },
+    {
+      "key": "anioFueraDeCategoria",
+      "value": ""
+    },
+    {
+      "key": "equipoNombre",
+      "value": ""
+    },
+    {
+      "key": "inscripcionId",
+      "value": ""
+    },
+    {
+      "key": "codigoAcceso",
+      "value": ""
+    },
+    {
+      "key": "jugadorId1",
+      "value": ""
+    },
+    {
+      "key": "jugadorId2",
+      "value": ""
+    },
+    {
+      "key": "curpJugador1",
+      "value": ""
+    },
+    {
+      "key": "tokenRegistro",
+      "value": ""
+    },
+    {
+      "key": "tokenCoordinacion",
+      "value": ""
+    },
+    {
+      "key": "documentoIds",
+      "value": ""
+    },
+    {
+      "key": "documentoId",
+      "value": ""
+    }
+  ]
+}
