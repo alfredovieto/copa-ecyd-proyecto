@@ -251,3 +251,39 @@
   flex-wrap: wrap;
   gap: var(--space-3);
 }
+
+/* ===== Aviso "Despertando el servidor" ===== */
+.aviso-servidor {
+  position: fixed;
+  top: calc(var(--header-height) + var(--space-2));
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 60;
+  width: min(100% - 2 * var(--space-4), 560px);
+}
+.aviso-servidor__texto {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  max-width: none;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-lg);
+  background: var(--color-info);
+  color: #ffffff;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+  box-shadow: 0 12px 32px -16px rgba(0, 0, 0, 0.45);
+}
+.aviso-servidor__punto {
+  flex-shrink: 0;
+  width: 10px;
+  height: 10px;
+  border-radius: var(--radius-full);
+  background: #ffffff;
+  animation: latido 1.2s ease-in-out infinite;
+}
+@keyframes latido {
+  50% {
+    opacity: 0.3;
+  }
+}

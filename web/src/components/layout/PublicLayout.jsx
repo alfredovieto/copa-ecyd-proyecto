@@ -1,6 +1,7 @@
 import { Outlet } from 'react-router-dom'
 import SiteHeader from './SiteHeader'
 import SiteFooter from './SiteFooter'
+import AvisoServidor from '../AvisoServidor'
 
 export default function PublicLayout({ children }) {
   return (
@@ -9,6 +10,7 @@ export default function PublicLayout({ children }) {
         Saltar al contenido
       </a>
       <SiteHeader />
+      <AvisoServidor />
       <main id="contenido" className="app-main" tabIndex={-1}>
         {children ?? <Outlet />}
       </main>
