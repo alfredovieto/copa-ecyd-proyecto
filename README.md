@@ -9,7 +9,7 @@ endpoints) está en [`PROYECTO.md`](PROYECTO.md).
 
 ## Stack
 
-Node.js · Express 5 · PostgreSQL (Supabase) · Jest + Supertest · Render
+Node.js · Express 5 · PostgreSQL (Supabase) con `pg` y migraciones SQL · Jest + Supertest · Render
 
 ## Cómo correrlo en local
 
@@ -18,6 +18,8 @@ Requisitos: Node.js 20 o superior.
 ```bash
 npm install
 cp .env.example .env     # y llena los valores
+npm run db:migrate       # crea las tablas en la base
+npm run db:seed          # carga datos ficticios de demostración
 npm run dev              # servidor con recarga automática
 ```
 
@@ -36,22 +38,29 @@ curl http://localhost:5000/api/health
 | `npm test` | Todas las pruebas (unitarias e integración) |
 | `npm run test:unit` | Solo pruebas unitarias |
 | `npm run test:integration` | Solo pruebas de integración |
+| `npm run db:migrate` | Aplica las migraciones pendientes de `db/migraciones/` |
+| `npm run db:seed` | Carga datos ficticios (`-- --reset` para vaciar y volver a cargar) |
 
 Antes de cada `git push` se ejecuta `npm test` automáticamente (hook de husky).
 
 ## Estructura
 
 ```text
+db/
+├── migraciones/     # esquema de la base en SQL versionado
+├── migrar.js        # aplica las migraciones pendientes
+└── seed.js          # datos ficticios de demostración
 src/
 ├── app.js           # configuración de Express (la importan las pruebas)
 ├── server.js        # arranque del servidor
-├── config/          # variables de entorno validadas
+├── config/          # variables de entorno y pool de conexiones
 ├── routes/          # definición de rutas
 ├── controllers/     # entrada y salida HTTP
 ├── services/        # reglas de negocio
 ├── middleware/      # autenticación, validación y manejo de errores
 └── utils/           # utilidades puras
 tests/
+├── setup/           # recrea el esquema de pruebas
 ├── unit/
 └── integration/
 ```

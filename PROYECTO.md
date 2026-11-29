@@ -215,8 +215,8 @@ Al revisar un documento, el service recalcula el estado del jugador (BR-PLAYER-0
 
 PostgreSQL. **Por qué relacional:** los datos son jerárquicos (edición → categoría → equipo
 → jugador → documento), con unicidades compuestas, llaves foráneas y transacciones
-(cambio de estado + auditoría). La fuente de verdad del esquema es `prisma/schema.prisma`;
-esta sección es el diseño.
+(cambio de estado + auditoría). La fuente de verdad del esquema son las migraciones SQL en
+`db/migraciones/`; esta sección es el diseño.
 
 ```text
 Edicion ──┬── Categoria ──── Equipo ──┬── Jugador ──── Documento
@@ -230,18 +230,20 @@ Usuario (panel) ──── EventoAuditoria
 |---|---|---|
 | `Edicion` | nombre, anio, estado (`borrador`/`abierta`/`cerrada`/`archivada`), inscripcionesAbren, inscripcionesCierran, fechaReferenciaEdad | `anio` único; abren < cierran |
 | `Categoria` | edicionId, nombre, codigo, rama (`varonil`/`femenil`/`mixta`), anioNacimientoDesde, anioNacimientoHasta, minJugadores, maxJugadores, precioCentavos, moneda | único (edicionId, codigo); desde ≤ hasta; 0 < min ≤ max |
-| `Equipo` | edicionId, categoriaId, nombre, nombreNormalizado, institucion, ciudad, archivadoEn | único (edicionId, categoriaId, nombreNormalizado) |
-| `Adulto` | edicionId, nombreCompleto, email, emailNormalizado, telefono | único (edicionId, emailNormalizado) |
+| `Equipo` | edicionId, categoriaId, nombre, nombreNormalizado (columna generada), institucion, ciudad | único (edicionId, categoriaId, nombreNormalizado) |
+| `Adulto` | edicionId, nombreCompleto, email, emailNormalizado (columna generada), telefono | único (edicionId, emailNormalizado) |
 | `MiembroEquipo` | equipoId, adultoId, rol (`responsable`/`dt`) | único (equipoId, rol) |
-| `Jugador` | equipoId, edicionId, nombres, apellidos, fechaNacimiento, curp, nombreTutor, telefonoTutor, numeroCamiseta?, estado, archivadoEn | único (edicionId, curp) |
+| `Jugador` | equipoId, edicionId, nombres, apellidos, fechaNacimiento, curp, nombreTutor, telefonoTutor, numeroCamiseta?, estado | único (edicionId, curp) |
 | `Documento` | jugadorId? **o** adultoId?, edicionId, tipo (`acta_nacimiento`/`curp`/`foto`/`responsiva`/`identificacion_oficial`), rutaStorage, mimeType, tamanoBytes, estado, motivoRechazo?, comentarioRechazo?, revisadoPorId?, revisadoEn?, subidoEn, sustituidoEn? | un vigente por (dueño, tipo) donde `sustituidoEn` es nulo |
 | `Inscripcion` | edicionId, equipoId, estado, codigoAccesoHash, aceptaReglamentoEn?, versionReglamento?, enviadaEn?, decididaEn?, decididaPorId?, motivoDecision? | único equipoId; `codigoAccesoHash` único |
 | `Pago` | inscripcionId, montoCentavos, moneda, estado, pagadoEn?, motivoCortesia?, cortesiaPorId? | único inscripcionId; `cortesia` exige motivo |
 | `Usuario` | nombre, email, passwordHash, rol (`admin_tecnico`/`registro`/`coordinacion`/`finanzas`), activo | email único |
 | `EventoAuditoria` | actorTipo (`usuario`/`responsable`/`sistema`), actorUsuarioId?, accion, entidad, entidadId, estadoPrevio?, estadoNuevo?, motivo?, creadoEn | solo inserción; sin datos personales en claro |
 
-Reglas transversales: ids `uuid`; dinero en centavos; baja lógica (`archivadoEn`) en equipo
-y jugador; documentos sustituidos se conservan.
+Reglas transversales: ids `uuid`; dinero en centavos; un jugador solo se elimina mientras la
+inscripción se puede editar; documentos sustituidos se conservan; la auditoría es de solo
+inserción (lo impone un trigger); RLS activado en todas las tablas para bloquear la Data API
+de Supabase, que esta plataforma no usa.
 
 ---
 
@@ -264,7 +266,7 @@ Prefijo `/api`. 🔓 público · 🔑 código de acceso (`X-Codigo-Acceso`) · �
 | GET | `/inscripciones/:id` | 🔑 | Estado y detalle de su inscripción, con lo que le falta |
 | POST | `/inscripciones/:id/jugadores` | 🔑 | Agrega jugador (BR-PLAYER-02, 03) |
 | PUT | `/inscripciones/:id/jugadores/:jugadorId` | 🔑 | Edita jugador (BR-ACC-07) |
-| DELETE | `/inscripciones/:id/jugadores/:jugadorId` | 🔑 | Baja lógica del jugador |
+| DELETE | `/inscripciones/:id/jugadores/:jugadorId` | 🔑 | Elimina al jugador (BR-ACC-07) |
 | POST | `/inscripciones/:id/jugadores/:jugadorId/documentos` | 🔑 | Sube documento (`multipart`, campo `archivo` + `tipo`) |
 | POST | `/inscripciones/:id/dt/documentos` | 🔑 | Sube identificación del DT |
 | POST | `/inscripciones/:id/enviar` | 🔑 | `borrador`/`cambios_solicitados` → `enviada` (§5.1) |
