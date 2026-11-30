@@ -7,6 +7,10 @@ import EstadoInscripcion, { ESTADOS } from '../components/EstadoInscripcion'
 import Insignia from '../components/Insignia'
 import { ESTADOS_PAGO } from '../components/inscripcion/EstadoActual'
 import { Cargando, ErrorCarga } from '../components/EstadoCarga'
+import { useSesionPanel } from './SesionPanel'
+import { ESTADOS_REVISABLES, puedeRevisar } from './permisos'
+import AccionesInscripcion from './AccionesInscripcion'
+import RevisionDocumento from './RevisionDocumento'
 
 const ACCIONES = {
   crear_inscripcion: 'Creó la inscripción',
@@ -49,7 +53,27 @@ export function useInscripcionPanel(id) {
 
 export default function PanelDetallePage() {
   const { id } = useParams()
-  const { estado, inscripcion, error } = useInscripcionPanel(id)
+  const { estado, inscripcion, error, recargar } = useInscripcionPanel(id)
+  const { usuario } = useSesionPanel()
+  const [aviso, setAviso] = useState('')
+  const [errorRecarga, setErrorRecarga] = useState(null)
+
+  // Después de cada revisión se recarga todo: el estado del jugador y del equipo lo calcula la API.
+  const alCambiar = useCallback(
+    async (mensaje) => {
+      setAviso(mensaje)
+      try {
+        setErrorRecarga(null)
+        await recargar()
+      } catch (e) {
+        setErrorRecarga(e.message)
+      }
+    },
+    [recargar],
+  )
+
+  const revisor = puedeRevisar(usuario)
+  const decidible = estado === 'listo' && ESTADOS_REVISABLES.includes(inscripcion.estado)
 
   return (
     <section className="container panel-seccion" aria-labelledby="titulo-detalle">
@@ -63,7 +87,36 @@ export default function PanelDetallePage() {
           <ErrorCarga mensaje={error.message} />
         </>
       )}
-      {estado === 'listo' && <DetalleLectura inscripcion={inscripcion} />}
+      <p className="sr-only" role="status" aria-live="polite">
+        {aviso}
+      </p>
+      {errorRecarga && (
+        <div className="aviso aviso--peligro" role="alert">
+          <p>{errorRecarga}</p>
+        </div>
+      )}
+      {estado === 'listo' && (
+        <DetalleLectura
+          inscripcion={inscripcion}
+          acciones={<AccionesInscripcion inscripcion={inscripcion} onCambio={alCambiar} />}
+          renderDocumento={
+            revisor
+              ? (documento, nombre) => (
+                  <RevisionDocumento
+                    key={`${documento.id}-${documento.estado}`}
+                    documento={documento}
+                    nombre={nombre}
+                    puedeDecidir={decidible}
+                    onCambio={alCambiar}
+                  />
+                )
+              : null
+          }
+        />
+      )}
+      {estado === 'listo' && revisor && !decidible && (
+        <p className="campo__ayuda">Los documentos solo se aprueban o rechazan con la inscripción enviada o en revisión.</p>
+      )}
     </section>
   )
 }
