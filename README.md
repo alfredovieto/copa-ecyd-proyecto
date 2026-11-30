@@ -62,6 +62,8 @@ Scripts del frontend (dentro de `web/`): `npm run dev`, `npm test`, `npm run lin
 | `npm run db:migrate` | Aplica las migraciones pendientes de `db/migraciones/` |
 | `npm run db:seed` | Carga datos ficticios (`-- --reset` para vaciar y volver a cargar) |
 | `npm run storage:probar` | Comprueba la conexión con el bucket privado de Supabase Storage |
+| `npm run postman:local` / `postman:render` | Corre la colección de Postman con Newman (local o Render) |
+| `npm run e2e:limpiar` | Borra los datos que dejan las pruebas E2E (equipos `E2E …` y sus archivos) |
 
 ## Pruebas e integración continua
 
@@ -72,6 +74,28 @@ Scripts del frontend (dentro de `web/`): `npm run dev`, `npm test`, `npm run lin
     del runner. No usa la base de Supabase.
   - **Frontend:** lint, pruebas de componentes y build de producción de `web/`.
 - Las pruebas de integración recrean un esquema aislado (`test`) en cada corrida.
+
+### Pruebas de punta a punta (E2E)
+
+`web/e2e/` tiene pruebas con Playwright que usan un navegador real contra la API real:
+
+- **Sitio público** a 360 px y 1280 px: cada página carga sin errores, sin scroll horizontal y sin
+  fallas de accesibilidad WCAG 2.1 AA (revisión automática con axe); navegación con teclado.
+- **Flujo completo** con datos ficticios: el responsable registra un equipo desde el celular, agrega
+  jugadores (y se rechaza uno fuera de categoría), sube los documentos, envía y paga; Registro revisa
+  los 9 documentos y aprueba; Coordinación solo consulta; el responsable ve su inscripción aprobada.
+
+```bash
+cd web
+npx playwright install chromium   # solo la primera vez
+npm run e2e:prod                  # contra el sitio publicado (Vercel + Render)
+npm run e2e                       # contra el sitio y la API locales
+```
+
+Usa la contraseña de los usuarios demo (`SEED_ADMIN_PASSWORD`) del `.env` de la raíz. Todo lo que crea
+lleva el prefijo `E2E ` y se borra al empezar y al terminar (`npm run e2e:limpiar` en la raíz: base y
+bucket), así que la base queda solo con el seed. Las capturas de la corrida en producción se guardan en
+`docs/evidencias/e2e-produccion/`. No corre en CI porque necesita la API desplegada.
 
 ## Estructura
 
@@ -120,7 +144,16 @@ La carpeta `postman/` trae la colección del demo (`copa-ecyd.postman_collection
 
 Recorre el flujo de punta a punta —inscripción, jugadores, documentos, envío, pago, revisión,
 aprobación y dashboard— y prueba un caso de error por cada regla de negocio (52 requests,
-más de 100 verificaciones). Se puede repetir sin reiniciar la base: cada corrida crea un equipo nuevo.
+más de 100 verificaciones). Se puede repetir sin reiniciar la base: cada corrida crea un equipo nuevo
+(`E2E Postman …`) que se borra, con sus archivos, con `npm run e2e:limpiar`.
+
+También se puede correr desde la terminal con Newman (el runner de línea de comandos de Postman),
+con la contraseña tomada del `.env`:
+
+```bash
+npm run postman:local     # contra la API local
+npm run postman:render    # contra la API en Render
+```
 
 ## Documentos
 

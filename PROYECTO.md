@@ -310,7 +310,7 @@ Prefijo `/api`. 🔓 público · 🔑 código de acceso (`X-Codigo-Acceso`) · �
 | RNF-06 | Mantenibilidad: arquitectura por capas, pruebas automatizadas, migraciones versionadas | Estructura del repo + `npm test` |
 | RNF-07 | Disponibilidad del demo: health check y despliegue automático | `/api/health` en Render |
 | RNF-08 | Multi-edición: abrir una edición nueva es configuración, no código | Crear edición 2028 por API |
-| RNF-09 | Usabilidad y accesibilidad del sitio: usable desde 360 px, navegable con teclado, contraste WCAG AA | Pruebas de componentes y revisión en celular |
+| RNF-09 | Usabilidad y accesibilidad del sitio: usable desde 360 px, navegable con teclado, contraste WCAG AA | Pruebas E2E con axe (WCAG 2.1 AA) a 360 y 1280 px; revisión en celular |
 
 ---
 
