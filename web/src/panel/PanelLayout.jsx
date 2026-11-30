@@ -57,6 +57,9 @@ export function PanelProtegido() {
           </div>
         </div>
         <nav className="container panel-nav" aria-label="Panel">
+          <NavLink to="/panel/resumen" className="panel-nav__enlace">
+            Resumen
+          </NavLink>
           <NavLink to="/panel" end className="panel-nav__enlace">
             Inscripciones
           </NavLink>

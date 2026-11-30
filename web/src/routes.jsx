@@ -9,6 +9,7 @@ import PanelRaiz, { PanelProtegido } from './panel/PanelLayout'
 import PanelLoginPage from './panel/PanelLoginPage'
 import PanelInscripcionesPage from './panel/PanelInscripcionesPage'
 import PanelDetallePage from './panel/PanelDetallePage'
+import PanelResumenPage from './panel/PanelResumenPage'
 
 // Rutas de la aplicación. Se exportan como arreglo para que las pruebas usen
 // exactamente las mismas con un router en memoria.
@@ -37,6 +38,7 @@ export const routes = [
         children: [
           { index: true, element: <PanelInscripcionesPage /> },
           { path: 'inscripciones/:id', element: <PanelDetallePage /> },
+          { path: 'resumen', element: <PanelResumenPage /> },
         ],
       },
     ],
