@@ -40,3 +40,6 @@ postman/documents/
 postman/flows/
 postman/mocks/
 postman/specs/
+
+# Resultados locales de las pruebas E2E (Playwright)
+web/e2e-resultados/

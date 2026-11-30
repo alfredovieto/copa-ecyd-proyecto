@@ -3,7 +3,7 @@ import globals from 'globals'
 import reactHooks from 'eslint-plugin-react-hooks'
 
 export default [
-  { ignores: ['dist/**', 'coverage/**'] },
+  { ignores: ['dist/**', 'coverage/**', 'e2e-resultados/**'] },
   js.configs.recommended,
   {
     files: ['**/*.{js,jsx}'],
@@ -20,7 +20,7 @@ export default [
     },
   },
   {
-    files: ['tests/**/*.{js,jsx}', 'vite.config.js'],
+    files: ['tests/**/*.{js,jsx}', 'e2e/**/*.js', 'vite.config.js', 'playwright.config.js'],
     languageOptions: { globals: { ...globals.node } },
   },
 ]
