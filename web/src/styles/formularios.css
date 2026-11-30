@@ -510,3 +510,68 @@
 .entrada-corta {
   max-width: 120px;
 }
+
+/* ===== Estado, envío y pago ===== */
+.ficha__bloque--listo {
+  border-left: 4px solid var(--color-success);
+}
+.estado-actual {
+  border-left: 4px solid var(--color-info);
+}
+.estado-actual--advertencia {
+  border-left-color: var(--color-warning);
+}
+.estado-actual--exito {
+  border-left-color: var(--color-success);
+}
+.estado-actual--peligro {
+  border-left-color: var(--color-danger);
+}
+.estado-actual__lista {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-5);
+  margin: 0;
+}
+.estado-actual__lista dt {
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--color-text-secondary);
+  margin-bottom: var(--space-1);
+}
+.estado-actual__lista dd {
+  margin: 0;
+}
+.estado-actual__motivo {
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-muted);
+}
+.envio {
+  display: grid;
+  gap: var(--space-4);
+}
+.envio .btn {
+  justify-self: start;
+}
+.pago__monto {
+  font-size: var(--font-size-3xl);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-brand-strong);
+}
+.lista-pendientes a {
+  color: var(--color-text-primary);
+}
+h2:focus,
+h3:focus,
+.documento:focus {
+  outline: none;
+}
+h2:focus-visible,
+h3:focus-visible,
+.documento:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+}

@@ -10,6 +10,10 @@ import PasosInscripcion from '../components/PasosInscripcion'
 import { Cargando, ErrorCarga } from '../components/EstadoCarga'
 import SeccionJugadores from '../components/inscripcion/SeccionJugadores'
 import FilaDocumento from '../components/inscripcion/FilaDocumento'
+import ListaPendientes, { pendientesParaEnviar } from '../components/inscripcion/ListaPendientes'
+import EstadoActual from '../components/inscripcion/EstadoActual'
+import EnvioInscripcion from '../components/inscripcion/EnvioInscripcion'
+import PagoInscripcion from '../components/inscripcion/PagoInscripcion'
 import { DOCUMENTO_DT } from '../utils/documentos'
 
 export default function MiInscripcionPage() {
@@ -134,16 +138,26 @@ function DetalleInscripcion({ sesion, onSalir }) {
     }
   }, [manejarError])
 
+  // Tras enviar o pagar se lleva a la persona al estado actualizado (si no, quedaría a media página).
+  const recargarYMostrarEstado = useCallback(async () => {
+    await recargar()
+    const titulo = document.getElementById('titulo-estado')
+    titulo?.scrollIntoView?.({ block: 'start' })
+    titulo?.focus({ preventScroll: true })
+  }, [recargar])
+
   if (resultado.estado === 'cargando') return <Cargando texto="Cargando tu inscripción…" />
   if (resultado.estado === 'error') return <ErrorCarga mensaje={resultado.error.message} />
 
   const { inscripcion } = resultado
-  const { equipo, categoria, responsable, dt, pendientes } = inscripcion
+  const { equipo, categoria, responsable, dt, pendientes, pago } = inscripcion
   const editable = EDITABLES.includes(inscripcion.estado)
+  const faltan = pendientesParaEnviar(pendientes)
+  const paso = !editable ? 4 : inscripcion.jugadores.length < categoria.minJugadores ? 2 : faltan.length > 0 ? 3 : 4
 
   return (
     <>
-      <PasosInscripcion actual={editable ? (inscripcion.jugadores.length < categoria.minJugadores ? 2 : 3) : 4} />
+      <PasosInscripcion actual={paso} />
 
       <div className="ficha-encabezado">
         <div>
@@ -161,23 +175,13 @@ function DetalleInscripcion({ sesion, onSalir }) {
           <p>{resultado.error.message}</p>
         </div>
       )}
-      {!editable && (
-        <div className="aviso aviso--info" role="status">
-          <p>Tu inscripción ya fue enviada: puedes consultarla, pero ya no editarla.</p>
-        </div>
-      )}
-
       <div className="ficha">
-        {pendientes.length > 0 && editable && (
-          <section className="ficha__bloque ficha__bloque--pendientes" aria-labelledby="titulo-pendientes">
-            <h2 id="titulo-pendientes">Lo que falta para enviarla</h2>
-            <ul className="lista-pendientes">
-              {pendientes.map((p) => (
-                <li key={`${p.codigo}-${p.jugadorId ?? ''}`}>{p.mensaje}</li>
-              ))}
-            </ul>
-          </section>
+        <EstadoActual inscripcion={inscripcion} />
+        {!editable && (
+          <p className="campo__ayuda">Puedes consultar tu inscripción, pero ya no editarla mientras el comité la revisa.</p>
         )}
+        {pago && <PagoInscripcion pago={pago} onPagado={recargarYMostrarEstado} />}
+        {editable && <ListaPendientes pendientes={pendientes} jugadores={inscripcion.jugadores} />}
 
         <SeccionJugadores inscripcion={inscripcion} editable={editable} onCambio={recargar} />
 
@@ -203,6 +207,7 @@ function DetalleInscripcion({ sesion, onSalir }) {
           </dl>
           <ul className="documentos" aria-label="Documento del director técnico">
             <FilaDocumento
+              id="documento-dt"
               tipo={DOCUMENTO_DT.tipo}
               nombre={DOCUMENTO_DT.nombre}
               de={dt.nombreCompleto}
@@ -215,6 +220,8 @@ function DetalleInscripcion({ sesion, onSalir }) {
             />
           </ul>
         </section>
+
+        {editable && <EnvioInscripcion inscripcion={inscripcion} onEnviada={recargarYMostrarEstado} />}
       </div>
 
       <div className="formulario__acciones">

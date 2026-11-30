@@ -75,6 +75,7 @@ textarea {
 /* Lo que recibe el foco o se enlaza con # no queda tapado por el header fijo */
 h1,
 h2,
+h3,
 input,
 select,
 textarea,

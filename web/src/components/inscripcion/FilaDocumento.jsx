@@ -7,7 +7,7 @@ import { ESTADOS_DOCUMENTO, MOTIVOS_RECHAZO, formatos, validarArchivo } from '..
  * Formatos y peso se indican ANTES de elegir el archivo (design-system §4, regla 6).
  * En el celular, el selector permite tomar la foto con la cámara o elegir un archivo.
  */
-export default function FilaDocumento({ nombre, tipo, documento, de, editable, onSubir }) {
+export default function FilaDocumento({ id: idFila, nombre, tipo, documento, de, editable, onSubir }) {
   const id = useId()
   const [estado, setEstado] = useState({ subiendo: false, error: null, exito: null })
   const { accept, texto } = formatos(tipo)
@@ -33,7 +33,7 @@ export default function FilaDocumento({ nombre, tipo, documento, de, editable, o
   }
 
   return (
-    <li className="documento">
+    <li className="documento" id={idFila} tabIndex={idFila ? -1 : undefined}>
       <div className="documento__encabezado">
         <span className="documento__nombre">{nombre}</span>
         {info ? <Insignia texto={info.texto} tono={info.tono} /> : <Insignia texto="Falta subirlo" tono="advertencia" />}

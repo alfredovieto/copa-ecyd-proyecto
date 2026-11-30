@@ -46,7 +46,9 @@ export default function SeccionJugadores({ inscripcion, editable, onCambio }) {
   return (
     <section className="ficha__bloque" aria-labelledby="titulo-jugadores">
       <div className="bloque-encabezado">
-        <h2 id="titulo-jugadores">Jugadores</h2>
+        <h2 id="titulo-jugadores" tabIndex={-1}>
+          Jugadores
+        </h2>
         <span className={`contador${jugadores.length < categoria.minJugadores ? ' contador--falta' : ''}`}>
           {jugadores.length} de {categoria.maxJugadores} · mínimo {categoria.minJugadores}
         </span>
@@ -72,7 +74,7 @@ export default function SeccionJugadores({ inscripcion, editable, onCambio }) {
             <li key={j.id} className="jugador">
               <article aria-labelledby={`jugador-${j.id}`}>
                 <div className="jugador__encabezado">
-                  <h3 id={`jugador-${j.id}`}>
+                  <h3 id={`jugador-${j.id}`} tabIndex={-1}>
                     {nombre}
                     {j.numeroCamiseta !== null && j.numeroCamiseta !== undefined && (
                       <span className="jugador__camiseta"> · #{j.numeroCamiseta}</span>
