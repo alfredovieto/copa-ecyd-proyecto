@@ -16,7 +16,10 @@
     "prepare": "husky",
     "db:migrate": "node db/migrar.js",
     "db:seed": "node db/seed.js",
-    "storage:probar": "node scripts/probarStorage.js"
+    "storage:probar": "node scripts/probarStorage.js",
+    "e2e:limpiar": "node scripts/limpiarE2E.js",
+    "postman:local": "node scripts/correrPostman.js local",
+    "postman:render": "node scripts/correrPostman.js render"
   },
   "keywords": [],
   "author": "Alfredo Vieto",
@@ -37,6 +40,7 @@
   "devDependencies": {
     "husky": "^9.1.7",
     "jest": "^30.5.2",
+    "newman": "^6.2.3",
     "nodemon": "^3.1.14",
     "supertest": "^7.3.2"
   },
