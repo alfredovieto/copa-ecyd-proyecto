@@ -60,7 +60,7 @@ describe('Inscripción II: jugadores', () => {
     expect(within(tarjeta).getByText(/#7/)).toBeInTheDocument()
     expect(within(tarjeta).getAllByText('Falta subirlo')).toHaveLength(4)
     expect(screen.getByText('1 de 12 · mínimo 2')).toBeInTheDocument()
-    expect(screen.getByText(/A Ana Pérez Demo le faltan/)).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /Documentos de Ana Pérez Demo: falta Acta de nacimiento, CURP, Fotografía, Carta responsiva/ })).toBeInTheDocument()
     // La CURP se manda en mayúsculas y la camiseta como número
     expect(api.peticiones[0].cuerpo).toMatchObject({ curp: 'DEMO150314MYNRRN01', numeroCamiseta: 7, fechaNacimiento: '2015-03-14' })
   })
@@ -227,12 +227,12 @@ describe('Inscripción II: documentos', () => {
   it('sube la identificación oficial del DT', async () => {
     const usuario = userEvent.setup()
     await abrir()
-    expect(screen.getByText('Falta la identificación oficial del DT')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Identificación oficial del director técnico' })).toBeInTheDocument()
 
     await usuario.upload(screen.getByLabelText('Subir identificación oficial del dt de Responsable Demo'), pdf('ine.pdf'))
 
     expect(await screen.findByText(/Identificación oficial del DT subido/)).toBeInTheDocument()
-    expect(screen.queryByText('Falta la identificación oficial del DT')).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Identificación oficial del director técnico' })).not.toBeInTheDocument()
     expect(subidas.llamadas).toEqual([{ dt: true, nombre: 'ine.pdf' }])
   })
 

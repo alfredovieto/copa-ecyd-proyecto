@@ -42,7 +42,7 @@ describe('Inscripción I: entrar con código', () => {
     await usuario.click(screen.getByRole('button', { name: 'Entrar' }))
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Halcones Demo' })).toBeInTheDocument()
-    expect(screen.getByText('Borrador')).toBeInTheDocument()
+    expect(screen.getAllByText('Borrador').length).toBeGreaterThan(0)
     expect(screen.getByText('Se necesitan al menos 2 jugadores (hay 0)')).toBeInTheDocument()
     expect(obtenerInscripcionActual()).toEqual({ id: ID, codigo: CODIGO_DEMO })
     expect(codigoRecibido()).toBe(CODIGO_DEMO)

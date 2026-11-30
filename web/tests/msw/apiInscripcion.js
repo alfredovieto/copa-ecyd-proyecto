@@ -29,11 +29,15 @@ export function apiInscripcionConEstado(cambios = {}) {
         pendientes.push({
           codigo: 'DOCUMENTOS_JUGADOR_FALTANTES',
           jugadorId: j.id,
+          faltantes: faltan,
           mensaje: `A ${j.nombres} ${j.apellidos} le faltan: ${faltan.join(', ')}`,
         })
       }
     }
     if (!dt.identificacion) pendientes.push({ codigo: 'IDENTIFICACION_DT_FALTANTE', mensaje: 'Falta la identificación oficial del DT' })
+    if (!estado.inscripcion.aceptaReglamentoEn) {
+      pendientes.push({ codigo: 'REGLAMENTO_NO_ACEPTADO', mensaje: 'Falta aceptar el reglamento' })
+    }
     estado.inscripcion.pendientes = pendientes
   }
 
@@ -55,6 +59,16 @@ export function apiInscripcionConEstado(cambios = {}) {
     estado.inscripcion.jugadores.push(jugador)
     recalcular()
     return jugador
+  }
+
+  /** Deja la inscripción lista para enviarse: jugadores mínimos con sus 4 documentos e identificación del DT. */
+  estado.completar = () => {
+    const { minJugadores } = estado.inscripcion.categoria
+    for (let i = estado.inscripcion.jugadores.length; i < minJugadores; i += 1) {
+      estado.agregarJugadorDirecto({ ...JUGADOR_DEMO, nombres: `Jugador ${i + 1}`, curp: `DEMO15031${i}MYNRRN01` })
+    }
+    for (const j of estado.inscripcion.jugadores) for (const t of DOCS) estado.registrarDocumento(j.id, t)
+    estado.registrarDocumento(null, 'identificacion_oficial')
   }
 
   recalcular()
@@ -81,6 +95,36 @@ export function apiInscripcionConEstado(cambios = {}) {
       Object.assign(jugador, cuerpo)
       recalcular()
       return HttpResponse.json({ jugador })
+    }),
+    http.post(`${API}/inscripciones/${id}/enviar`, async ({ request }) => {
+      const cuerpo = await request.json()
+      estado.peticiones.push({ metodo: 'POST', ruta: 'enviar', cuerpo })
+      const faltan = estado.inscripcion.pendientes.filter((p) => p.codigo !== 'REGLAMENTO_NO_ACEPTADO')
+      if (faltan.length > 0) {
+        return HttpResponse.json(
+          { error: { codigo: 'INSCRIPCION_INCOMPLETA', mensaje: 'A la inscripción todavía le faltan datos', detalles: faltan } },
+          { status: 422 },
+        )
+      }
+      const ahora = new Date().toISOString()
+      Object.assign(estado.inscripcion, { estado: 'enviada', enviadaEn: ahora, aceptaReglamentoEn: ahora, versionReglamento: cuerpo.versionReglamento })
+      const { precioCentavos, moneda } = estado.inscripcion.categoria
+      estado.inscripcion.pago ??= { id: 'pago-1', montoCentavos: precioCentavos, moneda, estado: 'pendiente', pagadoEn: null }
+      recalcular()
+      return HttpResponse.json({ inscripcion: structuredClone(estado.inscripcion) })
+    }),
+    http.post(`${API}/inscripciones/${id}/pago/simular`, () => {
+      estado.peticiones.push({ metodo: 'POST', ruta: 'pago' })
+      const { pago } = estado.inscripcion
+      if (!pago) {
+        return HttpResponse.json(
+          { error: { codigo: 'PAGO_NO_DISPONIBLE', mensaje: 'El pago se habilita al enviar la inscripción (estado actual: borrador)' } },
+          { status: 409 },
+        )
+      }
+      const yaEstabaPagado = pago.estado !== 'pendiente'
+      if (!yaEstabaPagado) Object.assign(pago, { estado: 'pagado', pagadoEn: new Date().toISOString() })
+      return HttpResponse.json({ pago, mensaje: yaEstabaPagado ? 'El pago ya estaba registrado' : 'Pago simulado registrado' })
     }),
     http.delete(`${API}/inscripciones/${id}/jugadores/:jugadorId`, ({ params }) => {
       estado.peticiones.push({ metodo: 'DELETE', jugadorId: params.jugadorId })
