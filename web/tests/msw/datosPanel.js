@@ -48,7 +48,7 @@ export function detallePanel(cambios = {}) {
       { accion: 'enviar_inscripcion', actorTipo: 'responsable', actorNombre: null, estadoPrevio: 'borrador', estadoNuevo: 'enviada', creadoEn: '2026-11-28T18:00:00Z' },
       { accion: 'cambiar_estado', actorTipo: 'usuario', actorNombre: 'Registro Demo', estadoPrevio: 'enviada', estadoNuevo: 'en_revision', motivo: null, creadoEn: '2026-11-28T20:00:00Z' },
     ],
-    accionesDisponibles: ['en_revision', 'cancelada'],
+    accionesDisponibles: [{ a: 'en_revision', requiereMotivo: false }, { a: 'cambios_solicitados', requiereMotivo: true }],
     ...cambios,
   }
 }
