@@ -1,4 +1,4 @@
-# PROYECTO.md — Copa ECYD: plataforma de inscripciones (backend)
+# PROYECTO.md — Copa ECYD: plataforma de inscripciones
 
 Contexto del producto: qué es, para quién, reglas de negocio, modelo de datos y endpoints.
 
@@ -20,8 +20,8 @@ con auditoría de cada decisión.
 
 | Contexto | Qué se construye |
 |---|---|
-| **Proyecto final de Ingeniería de Software I** (este repo) | **API REST backend** demostrable con Postman. Sin frontend: la UI se presenta con mockups |
-| Proyecto real de V-Solutions (después) | Sitio público, frontend, pagos con Stripe, correos, enlace mágico. Queda como evolución a largo plazo |
+| **Proyecto final de Ingeniería de Software I** (este repo) | **API REST** demostrable con Postman y **sitio web** (inscripción y panel) publicado en Vercel |
+| Proyecto real de V-Solutions (después) | Contenido editorial del sitio, pagos con Stripe, correos, enlace mágico. Queda como evolución a largo plazo |
 
 Todo lo que está fuera del alcance de la clase (§3.2) se documenta como evolución, no se
 programa.
@@ -70,10 +70,13 @@ programa.
 - Dashboard: inscripciones por categoría y por estado.
 - Bitácora de auditoría.
 - Multi-edición en el modelo (todo cuelga de una edición).
+- **Sitio web (`web/`):** inicio con categorías y fechas, sede, inscripción guiada del
+  responsable (equipo, jugadores, documentos desde el celular, envío y pago simulado) y panel
+  del comité (lista con filtros, detalle, revisión de documentos, cambios de estado y resumen).
 
 ### 3.2 Fuera (se documenta como evolución)
 
-Frontend y sitio público · pagos reales con Stripe (tarjeta y SPEI, webhooks) · correos
+Contenido editorial del sitio (noticias, galería, patrocinadores) · pagos reales con Stripe (tarjeta y SPEI, webhooks) · correos
 transaccionales (Resend) · enlace mágico por correo para el responsable · captcha ·
 exportación CSV · retención y anonimización automática de datos · app móvil · partidos,
 resultados y tablas de posiciones · facturación.
@@ -307,6 +310,7 @@ Prefijo `/api`. 🔓 público · 🔑 código de acceso (`X-Codigo-Acceso`) · �
 | RNF-06 | Mantenibilidad: arquitectura por capas, pruebas automatizadas, migraciones versionadas | Estructura del repo + `npm test` |
 | RNF-07 | Disponibilidad del demo: health check y despliegue automático | `/api/health` en Render |
 | RNF-08 | Multi-edición: abrir una edición nueva es configuración, no código | Crear edición 2028 por API |
+| RNF-09 | Usabilidad y accesibilidad del sitio: usable desde 360 px, navegable con teclado, contraste WCAG AA | Pruebas de componentes y revisión en celular |
 
 ---
 
@@ -316,7 +320,7 @@ Prefijo `/api`. 🔓 público · 🔑 código de acceso (`X-Codigo-Acceso`) · �
 
 - PDF con portada e índice (estructura de la sección 5 de las instrucciones).
 - Tablero de Jira con To Do / In Progress / Done (capturas tomadas durante el desarrollo).
-- Video ≤ 10 min con PowerPoint y el demo del backend en Postman.
+- Video ≤ 10 min con PowerPoint, el demo del backend en Postman y el recorrido del sitio web.
 
 ### Guion del demo (Postman, contra Render)
 

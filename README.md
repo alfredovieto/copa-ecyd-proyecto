@@ -1,20 +1,23 @@
-# Copa ECYD — API de inscripciones
+# Copa ECYD — Plataforma de inscripciones
 
 [![CI](https://github.com/alfredovieto/copa-ecyd-proyecto/actions/workflows/ci.yml/badge.svg)](https://github.com/alfredovieto/copa-ecyd-proyecto/actions/workflows/ci.yml)
 
-API REST para la inscripción de equipos a la Copa ECYD Mérida: registro de equipos,
-jugadores y documentos, envío de la inscripción y revisión administrativa.
+Plataforma para la inscripción de equipos a la Copa ECYD Mérida: registro de equipos,
+jugadores y documentos, envío de la inscripción y revisión administrativa. Incluye la API REST
+y el sitio web (inscripción para responsables y panel del comité).
 
 Proyecto final de **Ingeniería de Software I** — Universidad Anáhuac Mayab.
 
+**Sitio web:** https://copa-ecyd-proyecto.vercel.app · panel del comité: [`/panel`](https://copa-ecyd-proyecto.vercel.app/panel)
 **API pública:** https://copa-ecyd-api.onrender.com/api · comprobación: [`/api/health`](https://copa-ecyd-api.onrender.com/api/health)
+
 El contexto completo del producto (usuarios, reglas de negocio, modelo de datos y
 endpoints) está en [`PROYECTO.md`](PROYECTO.md).
 
 ## Stack
 
 - **API:** Node.js · Express 5 · PostgreSQL (Supabase) con `pg` y migraciones SQL · Jest + Supertest · Render
-- **Frontend (`web/`):** React + Vite · React Router · Vitest + Testing Library
+- **Frontend (`web/`):** React + Vite · React Router · Vitest + Testing Library + MSW · Vercel
 
 ## Cómo correrlo en local
 
@@ -90,13 +93,18 @@ tests/
 ├── setup/           # recrea el esquema de pruebas
 ├── unit/
 └── integration/
-web/                 # frontend (React + Vite)
+web/                 # frontend (React + Vite), desplegado en Vercel
 ├── src/
-│   ├── components/  # layout y componentes reutilizables
-│   ├── pages/       # una página por ruta
+│   ├── api/         # cliente HTTP, sesión y errores de la API
+│   ├── components/  # layout y componentes reutilizables (inscripción, formularios)
+│   ├── pages/       # páginas públicas y del responsable
+│   ├── panel/       # panel del comité (login, lista, detalle, revisión, resumen)
+│   ├── contenido/   # textos y datos fijos del sitio
+│   ├── hooks/ utils/ # lógica reutilizable (edición activa, formatos, validación)
 │   ├── styles/      # tokens del design system, base y layout
 │   └── routes.jsx   # rutas de la aplicación
-└── tests/           # pruebas de componentes (Vitest + Testing Library)
+├── tests/           # pruebas de componentes (Vitest + Testing Library + MSW)
+└── vercel.json      # rutas de la SPA, caché y encabezados de seguridad
 ```
 
 ## Demo con Postman
@@ -121,17 +129,37 @@ Los documentos (acta, CURP, foto, responsiva e identificación del DT) se guarda
 y un máximo de 10 MB. El panel los consulta con URLs firmadas que expiran en 5 minutos.
 En las pruebas automatizadas se usa un almacenamiento en memoria.
 
-## Despliegue (Render)
+## Despliegue
+
+```text
+Navegador ──► Vercel (web/, sitio estático) ──► Render (API Express) ──► Supabase (PostgreSQL + Storage privado)
+```
+
+Los dos servicios se despliegan solos con cada push a `main`, después de que CI pasa en GitHub.
+
+### API (Render)
 
 La API se despliega en Render como *Web Service* a partir de `render.yaml` (Blueprint):
 
 - **Build:** `npm ci --omit=dev --ignore-scripts && npm run db:migrate` (solo dependencias de
   producción; aplica las migraciones pendientes antes de arrancar).
 - **Start:** `npm start` · **Health check:** `/api/health` · **Región:** Oregon (igual que Supabase).
-- **Auto-deploy:** cada push a `main`.
+- **Auto-deploy:** cada push a `main`; los cambios que solo tocan `web/` no redespliegan la API.
+- **CORS:** `CORS_ORIGIN` solo acepta el sitio de Vercel y `http://localhost:5173` (lista separada por comas).
 - Las variables secretas (`DATABASE_URL`, `DIRECT_URL`, `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`)
   se capturan en el panel de Render; `JWT_SECRET` lo genera Render.
 - El plan gratuito se duerme tras un rato sin tráfico: la primera petición tarda unos segundos.
+  El sitio avisa al usuario mientras la API despierta.
+
+### Frontend (Vercel)
+
+- Proyecto de Vercel conectado al repositorio con **Root Directory** `web` y el preset **Vite**
+  (`npm run build`, salida `dist/`).
+- **Variable de entorno:** `VITE_API_URL=https://copa-ecyd-api.onrender.com/api`. Es pública
+  (queda dentro del JavaScript del sitio): nunca se ponen secretos con prefijo `VITE_`.
+- `web/vercel.json` redirige todas las rutas a `index.html` (para que `/panel` o `/mi-inscripcion`
+  funcionen al recargar), cachea los assets con hash y agrega encabezados de seguridad.
+- Los commits que no tocan `web/` no generan un despliegue nuevo del sitio.
 
 ## Formato de errores
 
