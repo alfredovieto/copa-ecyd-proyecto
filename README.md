@@ -61,6 +61,7 @@ Scripts del frontend (dentro de `web/`): `npm run dev`, `npm test`, `npm run lin
 | `npm run test:integration` | Solo pruebas de integración |
 | `npm run db:migrate` | Aplica las migraciones pendientes de `db/migraciones/` |
 | `npm run db:seed` | Carga datos ficticios (`-- --reset` para vaciar y volver a cargar) |
+| `npm run db:demo` | Vacía la base y carga la demo completa: 10 equipos por categoría en todos los estados, con documentos ficticios en el bucket |
 | `npm run storage:probar` | Comprueba la conexión con el bucket privado de Supabase Storage |
 | `npm run postman:local` / `postman:render` | Corre la colección de Postman con Newman (local o Render) |
 | `npm run e2e:limpiar` | Borra los datos que dejan las pruebas E2E (equipos `E2E …` y sus archivos) |
@@ -103,7 +104,9 @@ bucket), así que la base queda solo con el seed. Las capturas de la corrida en 
 db/
 ├── migraciones/     # esquema de la base en SQL versionado
 ├── migrar.js        # aplica las migraciones pendientes
-└── seed.js          # datos ficticios de demostración
+├── seed.js          # datos ficticios de demostración (db:seed y db:demo)
+├── datosDemo.js     # equipos, nombres y escenarios inventados de la demo
+└── archivosFicticios.js # PDF y fotos de silueta con la leyenda FICTICIO
 src/
 ├── app.js           # configuración de Express (la importan las pruebas)
 ├── server.js        # arranque del servidor
@@ -140,7 +143,7 @@ La carpeta `postman/` trae la colección del demo (`copa-ecyd.postman_collection
 2. En el entorno, llena `passwordDemo` con la contraseña de los usuarios demo (`SEED_ADMIN_PASSWORD`).
 3. En Postman → *Settings → General → Working directory*, elige la raíz de este repositorio
    (para que encuentre `postman/archivos/…`).
-4. Con el seed cargado (`npm run db:seed -- --reset`), corre la colección completa con el **Runner**.
+4. Con el seed cargado (`npm run db:seed -- --reset` o `npm run db:demo`), corre la colección completa con el **Runner**.
 
 Recorre el flujo de punta a punta —inscripción, jugadores, documentos, envío, pago, revisión,
 aprobación y dashboard— y prueba un caso de error por cada regla de negocio (52 requests,

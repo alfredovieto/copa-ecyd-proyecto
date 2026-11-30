@@ -303,7 +303,7 @@ Prefijo `/api`. 🔓 público · 🔑 código de acceso (`X-Codigo-Acceso`) · �
 | ID | Requisito | Cómo se verifica |
 |---|---|---|
 | RNF-01 | Seguridad: contraseñas con bcrypt, JWT con expiración, roles en servidor, documentos privados | Pruebas 401/403; bucket sin acceso público |
-| RNF-02 | Privacidad de menores: datos mínimos, sin datos personales en logs, seed ficticio | Revisión de logs y seed |
+| RNF-02 | Privacidad de menores: datos mínimos, sin datos personales en logs, seed y demo ficticios (CURP `DEMO…`, correos `@demo.local`, documentos con leyenda FICTICIO) | Revisión de logs; prueba de integración de la demo |
 | RNF-03 | Integridad: unicidades y transiciones impuestas en BD y en service | Pruebas 409 |
 | RNF-04 | Trazabilidad: 100 % de los cambios de estado generan `EventoAuditoria` | Prueba de integración por transición |
 | RNF-05 | Rendimiento: p95 < 1.5 s por petición con el volumen de una edición | Postman Runner sobre el seed |
