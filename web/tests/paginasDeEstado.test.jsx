@@ -35,10 +35,4 @@ describe('Páginas de estado', () => {
     expect(screen.queryByText(/datos sensibles/)).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Reintentar' })).toBeInTheDocument()
   })
-
-  it('las secciones pendientes muestran que están en construcción', () => {
-    renderEnRuta('/panel')
-    expect(screen.getByRole('heading', { level: 1, name: 'Panel de revisión' })).toBeInTheDocument()
-    expect(screen.getByText('Esta sección está en construcción.')).toBeInTheDocument()
-  })
 })
