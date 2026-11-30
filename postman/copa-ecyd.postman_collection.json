@@ -114,7 +114,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.collectionVariables.set('equipoNombre', `Equipo Demo ${Date.now().toString().slice(-6)}`);"
+                  "pm.collectionVariables.set('equipoNombre', `E2E Postman ${Date.now().toString().slice(-6)}`);"
                 ]
               }
             },
