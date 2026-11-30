@@ -9,6 +9,9 @@ services:
     plan: free
     branch: main
     autoDeploy: true          # cada push a main se despliega solo
+    buildFilter:              # los cambios que solo tocan el frontend no redespliegan la API
+      ignoredPaths:
+        - web/**
     # Sin dependencias de desarrollo ni scripts (husky) en producción; luego aplica migraciones pendientes
     buildCommand: npm ci --omit=dev --ignore-scripts && npm run db:migrate
     startCommand: npm start
@@ -24,8 +27,8 @@ services:
         generateValue: true   # Render genera un secreto aleatorio
       - key: SUPABASE_BUCKET
         value: documentos
-      - key: CORS_ORIGIN
-        value: "*"
+      - key: CORS_ORIGIN       # solo el frontend publicado (Vercel) y el de desarrollo
+        value: "https://copa-ecyd-proyecto.vercel.app,http://localhost:5173"
       - key: DATABASE_URL     # Transaction pooler (6543)
         sync: false
       - key: DIRECT_URL       # Session pooler (5432), para migraciones
