@@ -4,10 +4,20 @@
  *
  *   npm run db:seed            → carga los datos si la base está vacía
  *   npm run db:seed -- --reset → vacía las tablas y vuelve a cargar
+ *   npm run db:demo            → igual que --reset, más 27 equipos de demostración:
+ *                                10 por categoría en todos los estados, con documentos ficticios
+ *
+ * Cada documento tiene su archivo en el bucket (PDF o foto de silueta con la leyenda FICTICIO),
+ * así que el panel los puede abrir. Con --reset también se borran los archivos de la carga anterior.
  */
+const { randomUUID } = require('node:crypto')
 const bcrypt = require('bcryptjs')
 const db = require('../src/config/db')
+const env = require('../src/config/env')
+const storage = require('../src/config/storage')
 const { generarCodigoAcceso, hashCodigoAcceso } = require('../src/utils/codigoAcceso')
+const { pdfFicticio, fotoFicticia } = require('./archivosFicticios')
+const DEMO = require('./datosDemo')
 
 const TABLAS = [
   'eventos_auditoria', 'pagos', 'documentos', 'jugadores', 'inscripciones',
@@ -15,20 +25,81 @@ const TABLAS = [
 ]
 
 const TIPOS_JUGADOR = ['acta_nacimiento', 'curp', 'foto', 'responsiva']
+const TITULOS = {
+  acta_nacimiento: 'Acta de nacimiento',
+  curp: 'Constancia de CURP',
+  responsiva: 'Carta responsiva',
+  identificacion_oficial: 'Identificación oficial',
+}
+const VERSION_REGLAMENTO = 'reglamento-2027-v1'
 const LETRAS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'
 
 /** CURP con formato válido pero inventada: siempre empieza con "DEMO". */
-const curpFicticia = (fechaNacimiento, consecutivo) => {
+const curpFicticia = (fechaNacimiento, consecutivo, sexo = 'H') => {
   const [anio, mes, dia] = fechaNacimiento.split('-')
   const a = LETRAS[consecutivo % 26]
   const b = LETRAS[Math.floor(consecutivo / 26) % 26]
-  return `DEMO${anio.slice(2)}${mes}${dia}HYN${a}${b}X0${consecutivo % 10}`
+  return `DEMO${anio.slice(2)}${mes}${dia}${sexo}YN${a}${b}X0${consecutivo % 10}`
 }
 
-const sembrar = async ({ reset = false, silencioso = false } = {}) => {
+const dos = (n) => String(n).padStart(2, '0')
+/** Momento en noviembre de 2026 (hora de Mérida): las inscripciones abrieron el 1 de noviembre. */
+const enNoviembre = (dia, hora = 10) => new Date(`2026-11-${dos(dia)}T${dos(hora)}:00:00-06:00`)
+const masHoras = (fecha, horas) => new Date(fecha.getTime() + horas * 3_600_000)
+
+/** INSERT de varias filas en una sola consulta. */
+const insertar = (c, tabla, columnas, filas) => {
+  if (filas.length === 0) return null
+  const params = []
+  const valores = filas.map((fila) => `(${fila.map((v) => params.push(v) && `$${params.length}`).join(', ')})`)
+  return db.consultar(`INSERT INTO ${tabla} (${columnas.join(', ')}) VALUES ${valores.join(', ')}`, params, c)
+}
+
+/** Estado de cada documento de un jugador según el escenario de la inscripción. */
+const documentosDelJugador = ({ docs, rechazo }, indice, total) => {
+  const todos = (estado) => Object.fromEntries(TIPOS_JUGADOR.map((t) => [t, estado]))
+  switch (docs) {
+    case 'parcial':
+      return indice < Math.ceil(total / 2) ? todos('pendiente') : { acta_nacimiento: 'pendiente', curp: 'pendiente' }
+    case 'pendiente':
+      return todos('pendiente')
+    case 'aprobado':
+      return todos('aprobado')
+    case 'mixto':
+      return todos(indice < Math.ceil(total * 0.6) ? 'aprobado' : 'pendiente')
+    case 'rechazo':
+      return indice === Math.min(1, total - 1) ? { ...todos('aprobado'), [rechazo.tipo]: 'rechazado' } : todos('aprobado')
+    default:
+      return {}
+  }
+}
+
+const estadoJugador = (estados) => {
+  const valores = Object.values(estados)
+  if (valores.includes('rechazado')) return 'cambios_solicitados'
+  if (valores.length === 4 && valores.every((e) => e === 'aprobado')) return 'aprobado'
+  return 'pendiente'
+}
+
+/** Sube los archivos de pocos en pocos (el bucket de Supabase limita las conexiones). */
+const subirArchivos = async (archivos, log) => {
+  const enParalelo = 8
+  for (let i = 0; i < archivos.length; i += enParalelo) {
+    await Promise.all(archivos.slice(i, i + enParalelo).map((a) => storage.subir(a.ruta, a.contenido, a.mimeType)))
+    if (archivos.length > 100 && (i / enParalelo) % 25 === 0) log(`  Subiendo documentos ficticios… ${i}/${archivos.length}`)
+  }
+}
+
+const sembrar = async ({ reset = false, demo = false, silencioso = false } = {}) => {
   const log = (...m) => !silencioso && console.log(...m)
   const password = process.env.SEED_ADMIN_PASSWORD
   if (!password) throw new Error('Falta SEED_ADMIN_PASSWORD en el .env')
+
+  log(`Cargando en ${env.NODE_ENV === 'test' ? 'la base de pruebas (archivos en memoria)' : 'la base y el bucket de Supabase'}…`)
+
+  // Archivos de la carga anterior: se borran del bucket después de vaciar la base
+  const anteriores = reset ? (await db.consultar('SELECT ruta_storage FROM documentos')).map((d) => d.rutaStorage) : []
+  const archivos = []
 
   const codigos = await db.transaccion(async (c) => {
     const q = (sql, params) => db.consultar(sql, params, c)
@@ -57,10 +128,10 @@ const sembrar = async ({ reset = false, silencioso = false } = {}) => {
       const fila = await uno(
         `INSERT INTO categorias (edicion_id, nombre, codigo, rama, anio_nacimiento_desde, anio_nacimiento_hasta,
                                  min_jugadores, max_jugadores, precio_centavos)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING id, anio_nacimiento_desde, precio_centavos`,
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING id, anio_nacimiento_desde, anio_nacimiento_hasta, precio_centavos`,
         [edicion.id, nombre, codigo, rama, desde, hasta, min, max, precio],
       )
-      categorias[codigo] = fila
+      categorias[codigo] = { ...fila, nombre, rama }
     }
 
     // ---------------------------------------------------------------- Usuarios del panel
@@ -78,113 +149,229 @@ const sembrar = async ({ reset = false, silencioso = false } = {}) => {
       )
     }
 
-    // ---------------------------------------------------------------- Inscripciones de ejemplo
+    // ---------------------------------------------------------------- Inscripciones
     let consecutivo = 0
+    let numeroInscripcion = 0
     const codigosGenerados = {}
 
-    const crearInscripcion = async ({ nombre, codigoCategoria, estado, jugadores, estadoDocs, pago }) => {
-      const cat = categorias[codigoCategoria]
-      const equipo = await uno(
-        `INSERT INTO equipos (edicion_id, categoria_id, nombre, institucion, ciudad)
-         VALUES ($1, $2, $3, 'Colegio Demo', 'Mérida') RETURNING id`,
-        [edicion.id, cat.id, nombre],
-      )
-      const adulto = await uno(
-        `INSERT INTO adultos (edicion_id, nombre_completo, email, telefono)
-         VALUES ($1, $2, $3, '9990000000') RETURNING id`,
-        [edicion.id, `Responsable ${nombre}`, `responsable.${nombre.toLowerCase().replace(/\W+/g, '')}@demo.local`],
-      )
-      await q(`INSERT INTO miembros_equipo (equipo_id, adulto_id, rol) VALUES ($1, $2, 'responsable'), ($1, $2, 'dt')`, [
-        equipo.id,
-        adulto.id,
+    /** Archivo ficticio para un documento; devuelve los datos de la fila de `documentos`. */
+    const archivoDocumento = (carpeta, tipo, lineas, semilla) => {
+      const esFoto = tipo === 'foto'
+      const contenido = esFoto ? fotoFicticia(semilla) : pdfFicticio({ titulo: TITULOS[tipo], lineas })
+      const extension = esFoto ? 'png' : 'pdf'
+      const mimeType = esFoto ? 'image/png' : 'application/pdf'
+      const ruta = `${edicion.id}/${carpeta}/${tipo}.${extension}`
+      archivos.push({ ruta, contenido, mimeType })
+      return { ruta, mimeType, tamano: contenido.length }
+    }
+
+    const crearInscripcion = async (spec) => {
+      const cat = categorias[spec.categoria]
+      const n = numeroInscripcion++
+      const creada = enNoviembre(2 + (n % 18), 9 + (n % 8))
+      const enviada = masHoras(creada, 48)
+      const tomada = masHoras(enviada, 24)
+      const decidida = masHoras(tomada, 48)
+      const { estado } = spec
+      const fueEnviada = estado !== 'borrador'
+      const pasoPorRevision = ['en_revision', 'aprobada', 'rechazada', 'cambios_solicitados'].includes(estado)
+      const decision = ['aprobada', 'rechazada', 'cambios_solicitados', 'cancelada'].includes(estado)
+      const rechazo = DEMO.RECHAZOS.find((r) => r.tipo === spec.rechazo) ?? DEMO.RECHAZOS[n % DEMO.RECHAZOS.length]
+
+      // Equipo y responsable (que también es el DT)
+      const equipoId = randomUUID()
+      const adultoId = randomUUID()
+      const inscripcionId = randomUUID()
+      await insertar(c, 'equipos', ['id', 'edicion_id', 'categoria_id', 'nombre', 'institucion', 'ciudad', 'creado_en', 'actualizado_en'], [
+        [equipoId, edicion.id, cat.id, spec.nombre, spec.institucion, spec.ciudad, creada, creada],
+      ])
+      const slug = spec.nombre.normalize('NFD').replace(/[^A-Za-z]/g, '').toLowerCase()
+      await insertar(c, 'adultos', ['id', 'edicion_id', 'nombre_completo', 'email', 'telefono', 'creado_en', 'actualizado_en'], [
+        [adultoId, edicion.id, spec.responsable, `responsable.${slug}@demo.local`, `99900${dos(n)}000`, creada, creada],
+      ])
+      await insertar(c, 'miembros_equipo', ['equipo_id', 'adulto_id', 'rol'], [
+        [equipoId, adultoId, 'responsable'],
+        [equipoId, adultoId, 'dt'],
       ])
 
       const codigo = generarCodigoAcceso()
-      codigosGenerados[nombre] = codigo
-      const enviada = estado !== 'borrador'
-      const aprobada = estado === 'aprobada'
-      const inscripcion = await uno(
-        `INSERT INTO inscripciones (edicion_id, equipo_id, estado, codigo_acceso_hash, acepta_reglamento_en,
-                                    version_reglamento, enviada_en, decidida_en, decidida_por_id)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING id`,
-        [
-          edicion.id, equipo.id, estado, hashCodigoAcceso(codigo),
-          enviada ? new Date() : null, enviada ? 'reglamento-2027-v1' : null, enviada ? new Date() : null,
-          aprobada ? new Date() : null, aprobada ? usuarios.registro.id : null,
-        ],
+      codigosGenerados[spec.nombre] = codigo
+      await insertar(
+        c,
+        'inscripciones',
+        ['id', 'edicion_id', 'equipo_id', 'estado', 'codigo_acceso_hash', 'acepta_reglamento_en', 'version_reglamento',
+          'enviada_en', 'decidida_en', 'decidida_por_id', 'motivo_decision', 'creado_en', 'actualizado_en'],
+        [[
+          inscripcionId, edicion.id, equipoId, estado, hashCodigoAcceso(codigo),
+          fueEnviada ? enviada : null, fueEnviada ? VERSION_REGLAMENTO : null, fueEnviada ? enviada : null,
+          decision ? decidida : null, decision && estado !== 'cancelada' ? usuarios.registro.id : null, spec.motivo ?? null,
+          creada, decision ? decidida : pasoPorRevision ? tomada : fueEnviada ? enviada : creada,
+        ]],
       )
 
-      for (let i = 1; i <= jugadores; i++) {
+      // Jugadores y sus documentos
+      const filasJugadores = []
+      const filasDocumentos = []
+      const eventos = []
+      const revisado = (estadoDoc) => (estadoDoc === 'pendiente' ? [null, null] : [usuarios.registro.id, tomada])
+      const sexo = cat.rama === 'femenil' ? 'M' : 'H'
+
+      for (let i = 0; i < spec.jugadores; i++) {
         consecutivo += 1
-        const fechaNacimiento = `${cat.anioNacimientoDesde}-0${(i % 9) + 1}-1${i % 9}`
-        const jugador = await uno(
-          `INSERT INTO jugadores (equipo_id, edicion_id, nombres, apellidos, fecha_nacimiento, curp,
-                                  nombre_tutor, telefono_tutor, numero_camiseta, estado)
-           VALUES ($1, $2, $3, $4, $5, $6, $7, '9990000000', $8, $9) RETURNING id`,
-          [
-            equipo.id, edicion.id, `Jugador ${String(i).padStart(2, '0')}`, `Demo ${nombre}`, fechaNacimiento,
-            curpFicticia(fechaNacimiento, consecutivo), `Tutor Demo ${i}`, i,
-            estadoDocs === 'aprobado' ? 'aprobado' : 'pendiente',
-          ],
-        )
-        if (estadoDocs) {
-          for (const tipo of TIPOS_JUGADOR) {
-            await q(
-              `INSERT INTO documentos (edicion_id, jugador_id, tipo, ruta_storage, mime_type, tamano_bytes, estado,
-                                       revisado_por_id, revisado_en)
-               VALUES ($1, $2, $3, $4, 'application/pdf', 120000, $5, $6, $7)`,
-              [
-                edicion.id, jugador.id, tipo, `demo/${jugador.id}/${tipo}.pdf`, estadoDocs,
-                estadoDocs === 'aprobado' ? usuarios.registro.id : null, estadoDocs === 'aprobado' ? new Date() : null,
-              ],
-            )
+        const jugadorId = randomUUID()
+        const anio = cat.anioNacimientoDesde + (i % (cat.anioNacimientoHasta - cat.anioNacimientoDesde + 1))
+        const fechaNacimiento = `${anio}-${dos(((n + i) % 12) + 1)}-${dos(((n * 5 + i * 3) % 28) + 1)}`
+        const curp = curpFicticia(fechaNacimiento, consecutivo, sexo)
+        const nombres = spec.nombresJugadores?.(i) ?? DEMO.NOMBRES[cat.rama][(n * 3 + i) % DEMO.NOMBRES[cat.rama].length]
+        const apellidos =
+          spec.apellidosJugadores ?? `${DEMO.APELLIDOS[(n + i) % 20]} ${DEMO.APELLIDOS[(n * 7 + i * 3 + 5) % 20]}`
+        const tutor = `${DEMO.ADULTOS[(n + i) % DEMO.ADULTOS.length]} ${apellidos.split(' ')[0]}`
+        const estados = documentosDelJugador({ docs: spec.docs, rechazo }, i, spec.jugadores)
+
+        filasJugadores.push([
+          jugadorId, equipoId, edicion.id, nombres, apellidos, fechaNacimiento, curp, tutor,
+          `99901${dos(n)}${String(i).padStart(3, '0')}`, i + 1, estadoJugador(estados), creada, creada,
+        ])
+
+        const lineas = [
+          `Nombre: ${nombres} ${apellidos}`,
+          `Fecha de nacimiento: ${fechaNacimiento}`,
+          `CURP: ${curp}`,
+          `Padre, madre o tutor: ${tutor}`,
+          `Equipo: ${spec.nombre} (${cat.nombre})`,
+        ]
+        for (const [tipo, estadoDoc] of Object.entries(estados)) {
+          const archivo = archivoDocumento(`jugador-${jugadorId}`, tipo, lineas, consecutivo)
+          const esRechazo = estadoDoc === 'rechazado'
+          const documentoId = randomUUID()
+          filasDocumentos.push([
+            documentoId, edicion.id, jugadorId, null, tipo, archivo.ruta, archivo.mimeType, archivo.tamano, estadoDoc,
+            esRechazo ? rechazo.motivo : null, esRechazo ? rechazo.comentario : null, ...revisado(estadoDoc),
+            masHoras(creada, 2 + i),
+          ])
+          if (esRechazo) {
+            eventos.push(['usuario', usuarios.registro.id, 'revisar_documento', 'documento', documentoId, 'pendiente', 'rechazado',
+              rechazo.motivo, { inscripcionId, tipo }, masHoras(tomada, 1)])
           }
         }
       }
 
-      if (estadoDocs) {
-        await q(
-          `INSERT INTO documentos (edicion_id, adulto_id, tipo, ruta_storage, mime_type, tamano_bytes, estado,
-                                   revisado_por_id, revisado_en)
-           VALUES ($1, $2, 'identificacion_oficial', $3, 'application/pdf', 90000, $4, $5, $6)`,
-          [
-            edicion.id, adulto.id, `demo/${adulto.id}/identificacion_oficial.pdf`, estadoDocs,
-            estadoDocs === 'aprobado' ? usuarios.registro.id : null, estadoDocs === 'aprobado' ? new Date() : null,
-          ],
-        )
+      // Identificación del DT: falta en los borradores parciales y en los que no tienen documentos
+      if (!['ninguno', 'parcial'].includes(spec.docs) && spec.jugadores > 0) {
+        const estadoDt = ['aprobado', 'mixto', 'rechazo'].includes(spec.docs) ? 'aprobado' : 'pendiente'
+        const archivo = archivoDocumento(`adulto-${adultoId}`, 'identificacion_oficial', [
+          `Nombre: ${spec.responsable}`,
+          `Equipo: ${spec.nombre} (${cat.nombre})`,
+          'Rol: responsable y director técnico',
+        ])
+        filasDocumentos.push([
+          randomUUID(), edicion.id, null, adultoId, 'identificacion_oficial', archivo.ruta, archivo.mimeType, archivo.tamano,
+          estadoDt, null, null, ...revisado(estadoDt), masHoras(creada, 1),
+        ])
       }
 
-      if (pago) {
-        await q(
-          `INSERT INTO pagos (inscripcion_id, edicion_id, monto_centavos, estado, pagado_en)
-           VALUES ($1, $2, $3, $4, $5)`,
-          [inscripcion.id, edicion.id, cat.precioCentavos, pago, pago === 'pagado' ? new Date() : null],
+      await insertar(
+        c,
+        'jugadores',
+        ['id', 'equipo_id', 'edicion_id', 'nombres', 'apellidos', 'fecha_nacimiento', 'curp', 'nombre_tutor',
+          'telefono_tutor', 'numero_camiseta', 'estado', 'creado_en', 'actualizado_en'],
+        filasJugadores,
+      )
+      await insertar(
+        c,
+        'documentos',
+        ['id', 'edicion_id', 'jugador_id', 'adulto_id', 'tipo', 'ruta_storage', 'mime_type', 'tamano_bytes', 'estado',
+          'motivo_rechazo', 'comentario_rechazo', 'revisado_por_id', 'revisado_en', 'subido_en'],
+        filasDocumentos,
+      )
+
+      // Pago (solo después de enviar)
+      if (spec.pago && fueEnviada) {
+        const cortesia = spec.pago === 'cortesia'
+        await insertar(
+          c,
+          'pagos',
+          ['inscripcion_id', 'edicion_id', 'monto_centavos', 'estado', 'pagado_en', 'motivo_cortesia', 'cortesia_por_id', 'creado_en', 'actualizado_en'],
+          [[
+            inscripcionId, edicion.id, cat.precioCentavos, spec.pago, spec.pago === 'pagado' ? masHoras(enviada, 1) : null,
+            cortesia ? 'Beca del comité organizador' : null, cortesia ? usuarios.finanzas.id : null, enviada, masHoras(enviada, 1),
+          ]],
         )
+        if (spec.pago !== 'pendiente') {
+          eventos.push(cortesia
+            ? ['usuario', usuarios.finanzas.id, 'pagar', 'inscripcion', inscripcionId, null, 'cortesia', 'Beca del comité organizador', null, masHoras(enviada, 1)]
+            : ['responsable', null, 'pagar', 'inscripcion', inscripcionId, null, 'pagado', null, null, masHoras(enviada, 1)])
+        }
       }
 
-      await q(
-        `INSERT INTO eventos_auditoria (edicion_id, actor_tipo, accion, entidad, entidad_id, estado_nuevo, metadata)
-         VALUES ($1, 'sistema', 'seed', 'inscripcion', $2, $3, '{"origen":"seed"}')`,
-        [edicion.id, inscripcion.id, estado],
+      // Historial (bitácora de auditoría) coherente con el estado
+      eventos.push(['responsable', null, 'crear_inscripcion', 'inscripcion', inscripcionId, null, 'borrador', null, null, creada])
+      if (fueEnviada) {
+        eventos.push(['responsable', null, 'enviar_inscripcion', 'inscripcion', inscripcionId, 'borrador', 'enviada', null, null, enviada])
+      }
+      if (pasoPorRevision) {
+        eventos.push(['usuario', usuarios.registro.id, 'cambiar_estado', 'inscripcion', inscripcionId, 'enviada', 'en_revision', null, null, tomada])
+      }
+      if (decision && estado !== 'cancelada') {
+        eventos.push(['usuario', usuarios.registro.id, 'cambiar_estado', 'inscripcion', inscripcionId, 'en_revision', estado, spec.motivo ?? null, null, decidida])
+      }
+      if (estado === 'cancelada') {
+        eventos.push(['responsable', null, 'cambiar_estado', 'inscripcion', inscripcionId, 'enviada', 'cancelada', spec.motivo ?? null, null, decidida])
+      }
+      await insertar(
+        c,
+        'eventos_auditoria',
+        ['edicion_id', 'actor_tipo', 'actor_usuario_id', 'accion', 'entidad', 'entidad_id', 'estado_previo', 'estado_nuevo',
+          'motivo', 'metadata', 'creado_en'],
+        eventos.map((e) => [edicion.id, ...e]),
       )
     }
 
-    await crearInscripcion({ nombre: 'Halcones Demo', codigoCategoria: 'SUB12V', estado: 'aprobada', jugadores: 6, estadoDocs: 'aprobado', pago: 'pagado' })
-    await crearInscripcion({ nombre: 'Tiburones Demo', codigoCategoria: 'SUB15V', estado: 'enviada', jugadores: 6, estadoDocs: 'pendiente', pago: 'pendiente' })
-    await crearInscripcion({ nombre: 'Águilas Demo', codigoCategoria: 'SUB15F', estado: 'borrador', jugadores: 3 })
+    // Las 3 inscripciones base (una por categoría): las usan las pruebas y el guion del demo
+    const base = (nombre, categoria, estado, jugadores, docs, pago) => ({
+      nombre, categoria, estado, jugadores, docs, pago,
+      institucion: 'Colegio Demo', ciudad: 'Mérida', responsable: `Responsable ${nombre}`,
+      nombresJugadores: (i) => `Jugador ${dos(i + 1)}`, apellidosJugadores: `Demo ${nombre}`,
+    })
+    await crearInscripcion(base('Halcones Demo', 'SUB12V', 'aprobada', 6, 'aprobado', 'pagado'))
+    await crearInscripcion(base('Tiburones Demo', 'SUB15V', 'enviada', 6, 'pendiente', 'pendiente'))
+    await crearInscripcion(base('Águilas Demo', 'SUB15F', 'borrador', 3, 'ninguno', null))
+
+    if (demo) {
+      let k = 0
+      for (const [categoria, equipos] of Object.entries(DEMO.EQUIPOS_DEMO)) {
+        for (const equipo of equipos) {
+          await crearInscripcion({
+            ...equipo,
+            categoria,
+            institucion: DEMO.INSTITUCIONES[k % DEMO.INSTITUCIONES.length],
+            ciudad: DEMO.CIUDADES[k % DEMO.CIUDADES.length],
+            responsable: `${DEMO.ADULTOS[k % DEMO.ADULTOS.length]} ${DEMO.APELLIDOS[(k * 3 + 7) % DEMO.APELLIDOS.length]}`,
+          })
+          k += 1
+        }
+      }
+    }
 
     return codigosGenerados
   })
 
-  log('✔ Seed cargado: edición 2027, 3 categorías, 4 usuarios del panel y 3 inscripciones de ejemplo.')
+  // Después del COMMIT: archivos nuevos al bucket y limpieza de los de la carga anterior
+  await subirArchivos(archivos, log)
+  for (let i = 0; i < anteriores.length; i += 100) {
+    await storage.eliminar(anteriores.slice(i, i + 100)).catch((e) => log(`  Aviso: no se pudieron borrar archivos anteriores (${e.message})`))
+  }
+
+  const total = Object.keys(codigos).length
+  log(`✔ Seed cargado: edición 2027, 3 categorías, 4 usuarios del panel y ${total} inscripciones (${archivos.length} documentos ficticios).`)
   log('  Usuarios: admin_tecnico@demo.local, registro@demo.local, coordinacion@demo.local, finanzas@demo.local')
-  log('  Códigos de acceso de las inscripciones de ejemplo (solo se muestran ahora):')
+  log('  Códigos de acceso de las inscripciones (solo se muestran ahora):')
   for (const [equipo, codigo] of Object.entries(codigos)) log(`    ${equipo}: ${codigo}`)
   return codigos
 }
 
 if (require.main === module) {
-  sembrar({ reset: process.argv.includes('--reset') })
+  sembrar({ reset: process.argv.includes('--reset'), demo: process.argv.includes('--demo') })
     .catch((error) => {
       console.error(error.message)
       process.exitCode = 1
